@@ -90,6 +90,30 @@ class AuthRepository(
         }
     }
 
+    // Crear la cuenta de un paciente: Firebase Auth guarda el correo y la contraseña
+    suspend fun registrarCuenta(
+        correo: String,
+        contrasena: String
+    ) {
+        val resultado = auth.createUserWithEmailAndPassword(
+            correo,
+            contrasena
+        ).await()
+
+        try {
+            val usuario = resultado.user
+                ?: throw ErrorOperacion("No se pudo crear la cuenta. Vuelve a intentarlo.")
+
+            // Firebase envía al correo el enlace para verificarlo
+            usuario.sendEmailVerification().await()
+
+        } finally {
+            // Firebase inicia sesión al crear la cuenta; se cierra para que
+            // el paciente entre desde el login una vez verificado su correo
+            auth.signOut()
+        }
+    }
+
     // 6. Cerrar la sesión del usuario en Firebase
     fun cerrarSesion() {
         auth.signOut()
