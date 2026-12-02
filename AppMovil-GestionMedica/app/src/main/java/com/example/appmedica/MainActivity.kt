@@ -32,8 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.appmedica.navigation.AccesoNavigation
 import com.example.appmedica.navigation.AppNavigation
-import com.example.appmedica.ui.screens.LoginScreen
 import com.example.appmedica.viewmodel.AuthViewModel
 import com.example.appmedica.viewmodel.EstadoAutenticacion
 
@@ -63,9 +63,11 @@ class MainActivity : ComponentActivity() {
                     }
 
                     else -> {
-                        LoginScreen(
+                        // Login y creación de cuenta, antes de tener una sesión
+                        AccesoNavigation(
                             estado = estado,
-                            onIniciarSesion = authViewModel::iniciarSesion
+                            onIniciarSesion = authViewModel::iniciarSesion,
+                            onReenviarVerificacion = authViewModel::reenviarVerificacion
                         )
                     }
                 }

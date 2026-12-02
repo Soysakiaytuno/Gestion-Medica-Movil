@@ -160,8 +160,48 @@ class LoginScreenTest {
             .performScrollTo().assertIsDisplayed().performTextInput("Demo123!")
         compose.onNodeWithText("Iniciar sesión")
             .performScrollTo().assertIsDisplayed().performClick()
-        compose.onNodeWithText("Acceso para médicos y pacientes")
+        compose.onNodeWithText("Crear cuenta")
             .performScrollTo().assertIsDisplayed()
         compose.runOnIdle { assertEquals(1, envios) }
+    }
+
+    @Test
+    fun enlaceCrearCuentaAbreElRegistroDePacientes() {
+        var aperturas = 0
+        compose.setContent {
+            MaterialTheme {
+                LoginScreen(
+                    estado = EstadoAutenticacion.SinSesion,
+                    onCrearCuenta = { aperturas++ },
+                    onIniciarSesion = { _, _ -> }
+                )
+            }
+        }
+
+        compose.onNodeWithText("Crear cuenta").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(1, aperturas) }
+    }
+
+    @Test
+    fun correoSinVerificarPermiteReenviarConLosDatosEscritos() {
+        val reenvios = mutableListOf<Pair<String, String>>()
+        compose.setContent {
+            MaterialTheme {
+                LoginScreen(
+                    estado = EstadoAutenticacion.CorreoSinVerificar("demo@example.com"),
+                    onReenviarVerificacion = { correo, contrasena -> reenvios.add(correo to contrasena) },
+                    onIniciarSesion = { _, _ -> }
+                )
+            }
+        }
+
+        compose.onNodeWithText("demo@example.com").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Correo electrónico")
+            .performScrollTo().performTextInput("  demo@example.com ")
+        compose.onNodeWithContentDescription("Contraseña")
+            .performScrollTo().performTextInput("Demo1234")
+        compose.onNodeWithText("Reenviar correo de verificación")
+            .performScrollTo().assertIsEnabled().performClick()
+        compose.runOnIdle { assertEquals(listOf("demo@example.com" to "Demo1234"), reenvios) }
     }
 }

@@ -10,6 +10,7 @@ import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.example.appmedica.repository.ErrorOperacion
 import com.example.appmedica.repository.AuthRepository
+import com.example.appmedica.repository.CorreoNoVerificado
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +27,13 @@ sealed interface EstadoAutenticacion {
 
     data class Error(
         val mensaje: String
+    ) : EstadoAutenticacion
+
+    // La cuenta existe, pero el paciente todavía no verificó su correo
+    data class CorreoSinVerificar(
+        val correo: String,
+        val enviando: Boolean = false,
+        val reenviado: Boolean = false
     ) : EstadoAutenticacion
 }
 
@@ -61,6 +69,8 @@ class AuthViewModel(
 
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: CorreoNoVerificado) {
+                _estado.value = EstadoAutenticacion.CorreoSinVerificar(correo.trim())
             } catch (e: Exception) {
                 _estado.value = EstadoAutenticacion.Error(
                     mensaje = when (e) {
@@ -72,6 +82,42 @@ class AuthViewModel(
                         else -> "No se pudo iniciar sesión. Vuelve a intentarlo; si el problema continúa, contacta al responsable."
                     }
                 )
+            }
+        }
+    }
+
+    fun reenviarVerificacion(
+        correo: String,
+        contrasena: String
+    ) {
+        val actual = _estado.value
+        if (actual is EstadoAutenticacion.CorreoSinVerificar && !actual.enviando) {
+            viewModelScope.launch {
+                _estado.value = actual.copy(enviando = true)
+
+                try {
+                    repository.reenviarVerificacion(
+                        correo = correo,
+                        contrasena = contrasena
+                    )
+
+                    _estado.value =
+                        EstadoAutenticacion.CorreoSinVerificar(correo.trim(), reenviado = true)
+
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _estado.value = EstadoAutenticacion.Error(
+                        mensaje = when (e) {
+                            is FirebaseNetworkException -> "No hay conexión. Revisa tu internet y vuelve a intentarlo."
+                            is FirebaseTooManyRequestsException -> "Ya enviamos varios correos. Espera unos minutos antes de pedir otro."
+                            is FirebaseAuthInvalidCredentialsException, is FirebaseAuthInvalidUserException ->
+                                "Revisa tu correo y contraseña e inténtalo de nuevo."
+                            is ErrorOperacion -> e.message ?: "No se pudo reenviar el correo."
+                            else -> "No se pudo reenviar el correo. Vuelve a intentarlo."
+                        }
+                    )
+                }
             }
         }
     }
