@@ -43,6 +43,12 @@ data class GuardarCitaPeticion(val p_id: String?, val p_paciente_id: String,
     val p_fecha: String, val p_hora: String, val p_motivo: String)
 data class ResponderCitaPeticion(val p_id: String, val p_estado: EstadoCita)
 
+// Ficha que el servidor encontró para un paciente que creó su propia cuenta
+data class CuentaPacienteDto(
+    @SerializedName("paciente_id") val pacienteId: String,
+    val nombre: String
+)
+
 interface SupabaseApi {
     @POST("functions/v1/api-medica/datos_medicos")
     suspend fun datos(@Header("Authorization") token: String, @Body body: Map<String, String> = emptyMap()): DatosMedicosDto
@@ -58,4 +64,7 @@ interface SupabaseApi {
 
     @POST("functions/v1/api-medica/eliminar_cita")
     suspend fun eliminarCita(@Header("Authorization") token: String, @Body body: EliminarPeticion): DatosMedicosDto
+
+    @POST("functions/v1/api-medica/vincular_cuenta")
+    suspend fun vincularCuenta(@Header("Authorization") token: String, @Body body: Map<String, String> = emptyMap()): CuentaPacienteDto
 }

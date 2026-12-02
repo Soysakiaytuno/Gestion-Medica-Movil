@@ -79,11 +79,6 @@ class CrearCuentaViewModel(
         }
     }
 
-    // Volver al formulario vacío, por ejemplo al regresar al login
-    fun reiniciar() {
-        estadoMutable.value = CrearCuentaEstado()
-    }
-
     private fun mostrarError(mensaje: String) {
         estadoMutable.update { it.copy(mensajeError = mensaje) }
     }

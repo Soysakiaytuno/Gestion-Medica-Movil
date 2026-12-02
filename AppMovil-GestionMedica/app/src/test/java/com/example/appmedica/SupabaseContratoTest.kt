@@ -58,6 +58,22 @@ class SupabaseContratoTest {
         assertEquals(EstadoCita.ACEPTADA, datos.citas.single().toEntity().estado)
     }
 
+    @Test fun vincularCuentaLlamaALaFuncionYMapeaLaFichaDelPaciente() = runBlocking {
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            assertEquals("/functions/v1/api-medica/vincular_cuenta", request.url.encodedPath)
+            assertEquals("Bearer token-firebase-normal", request.header("Authorization"))
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                .body("""{"paciente_id":"pac-1","nombre":"Camila Catorceno"}"""
+                    .toResponseBody("application/json".toMediaType())).build()
+        }.build()
+        val api = Retrofit.Builder().baseUrl("https://demo.example/").client(client)
+            .addConverterFactory(GsonConverterFactory.create(SupabaseJson.gson)).build().create(SupabaseApi::class.java)
+        val ficha = api.vincularCuenta("Bearer token-firebase-normal")
+        assertEquals("pac-1", ficha.pacienteId)
+        assertEquals("Camila Catorceno", ficha.nombre)
+    }
+
     @Test fun respuestaDePacienteNoPermiteEnviarPacienteIdNiCamposDeLaCita() {
         val json = JsonParser.parseString(SupabaseJson.gson.toJson(
             ResponderCitaPeticion("c", EstadoCita.RECHAZADA))).asJsonObject

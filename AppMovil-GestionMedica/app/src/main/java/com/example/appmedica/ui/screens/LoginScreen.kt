@@ -4,11 +4,13 @@ package com.example.appmedica.ui.screens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +85,8 @@ import com.example.appmedica.viewmodel.EstadoAutenticacion
 @Composable
 fun LoginScreen(
     estado: EstadoAutenticacion,
+    onCrearCuenta: () -> Unit = {},
+    onReenviarVerificacion: (String, String) -> Unit = { _, _ -> },
     onIniciarSesion: (String, String) -> Unit
 ) {
     var correo by rememberSaveable { mutableStateOf("") }
@@ -262,6 +267,47 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                 }
 
+                if (estado is EstadoAutenticacion.CorreoSinVerificar) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            .background(LoginMenta, RoundedCornerShape(12.dp))
+                            .padding(16.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite }
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (estado.reenviado) R.string.login_verificacion_reenviada
+                                else R.string.login_verificacion_pendiente
+                            ),
+                            color = LoginTexto,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = estado.correo,
+                            color = LoginPetroleo,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        TextButton(
+                            onClick = { onReenviarVerificacion(correo.trim(), contrasena) },
+                            enabled = !estado.enviando && correo.isNotBlank() && contrasena.isNotBlank(),
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            colors = ButtonDefaults.textButtonColors(contentColor = LoginPetroleo)
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (estado.enviando) R.string.login_reenviando_verificacion
+                                    else R.string.login_reenviar_verificacion
+                                ),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+
                 Button(
                     onClick = { iniciarSesion() },
                     enabled = puedeIniciarSesion,
@@ -298,14 +344,26 @@ fun LoginScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                Text(
-                    text = stringResource(R.string.login_acceso_roles),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LoginTextoSecundario,
-                    textAlign = TextAlign.Center
-                )
+                // Los pacientes registrados por el médico pueden crear su propia cuenta
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.login_sin_cuenta),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LoginTextoSecundario
+                    )
+                    Spacer(modifier = Modifier.size(4.dp))
+                    Text(
+                        text = stringResource(R.string.login_crear_cuenta),
+                        modifier = Modifier
+                            .clickable { if (!cargando) onCrearCuenta() }
+                            .padding(vertical = 12.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = LoginPetroleo
+                    )
+                }
             }
         }
     }
@@ -352,8 +410,9 @@ private fun EncabezadoLogin(compacto: Boolean) {
     )
 }
 
+// También la usa CrearCuentaScreen para mantener el mismo diseño
 @Composable
-private fun DecoracionLogin(modifier: Modifier = Modifier) {
+internal fun DecoracionLogin(modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val ancho = size.width
         val alto = size.height
@@ -402,6 +461,17 @@ private fun LoginIdentidadPreview() {
 private fun LoginCargandoPreview() {
     MaterialTheme {
         LoginScreen(estado = EstadoAutenticacion.Cargando, onIniciarSesion = { _, _ -> })
+    }
+}
+
+@Preview(name = "Login · correo sin verificar", widthDp = 360, heightDp = 800, showBackground = true)
+@Composable
+private fun LoginCorreoSinVerificarPreview() {
+    MaterialTheme {
+        LoginScreen(
+            estado = EstadoAutenticacion.CorreoSinVerificar("paciente@correo.com"),
+            onIniciarSesion = { _, _ -> }
+        )
     }
 }
 

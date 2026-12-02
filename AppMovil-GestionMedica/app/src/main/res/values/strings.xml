@@ -11,5 +11,24 @@
     <string name="login_ocultar_contrasena">Ocultar contraseña</string>
     <string name="login_iniciar_sesion">Iniciar sesión</string>
     <string name="login_iniciando_sesion">Iniciando sesión…</string>
-    <string name="login_acceso_roles">Acceso para médicos y pacientes</string>
+    <string name="login_sin_cuenta">¿No tienes cuenta?</string>
+    <string name="login_crear_cuenta">Crear cuenta</string>
+    <string name="login_verificacion_pendiente">Antes de ingresar, verifica tu correo con el enlace que te enviamos a:</string>
+    <string name="login_verificacion_reenviada">Te enviamos un nuevo enlace de verificación a:</string>
+    <string name="login_reenviar_verificacion">Reenviar correo de verificación</string>
+    <string name="login_reenviando_verificacion">Enviando…</string>
+    <string name="crear_cuenta_titulo">Crea tu cuenta</string>
+    <string name="crear_cuenta_subtitulo">Para pacientes registrados por su médico</string>
+    <string name="crear_cuenta_aviso">Usa el mismo correo que registró tu médico: así encontraremos tu ficha.</string>
+    <string name="crear_cuenta_contrasena_indicacion">Mínimo 8 caracteres</string>
+    <string name="crear_cuenta_confirmacion">Confirmar contraseña</string>
+    <string name="crear_cuenta_confirmacion_indicacion">Repite tu contraseña</string>
+    <string name="crear_cuenta_boton">Crear cuenta</string>
+    <string name="crear_cuenta_creando">Creando cuenta…</string>
+    <string name="crear_cuenta_con_cuenta">¿Ya tienes cuenta?</string>
+    <string name="crear_cuenta_ir_login">Inicia sesión</string>
+    <string name="crear_cuenta_enviado_titulo">Revisa tu correo</string>
+    <string name="crear_cuenta_enviado_texto">Te enviamos un enlace de verificación a:</string>
+    <string name="crear_cuenta_enviado_pasos">Ábrelo para activar tu cuenta y luego inicia sesión con tu correo y contraseña. Si no lo encuentras, revisa la carpeta de spam.</string>
+    <string name="crear_cuenta_volver_login">Ir a iniciar sesión</string>
 </resources>

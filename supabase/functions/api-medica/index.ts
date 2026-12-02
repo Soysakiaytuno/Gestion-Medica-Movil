@@ -2,6 +2,10 @@
 // Firestore valida el ID token de Firebase y aplica sus reglas al leer el perfil.
 type Config = { firebaseProjectId: string; supabaseUrl: string; serviceKey: string };
 type Perfil = { uid: string; rol: string; activo: boolean; paciente_id: string | null };
+type Sesion = { uid: string; correo: string | null; correoVerificado: boolean };
+// Ficha encontrada por correo para un paciente que creó su propia cuenta.
+type Ficha = { paciente_id: string; nombre: string };
+type Cuenta = { perfil: Perfil; ficha: Ficha | null };
 type Fetch = typeof fetch;
 class ErrorApi extends Error {
   status: number;
@@ -10,14 +14,14 @@ class ErrorApi extends Error {
 
 const operaciones = new Set([
   "datos_medicos", "guardar_paciente",
-  "guardar_cita", "responder_cita", "eliminar_cita",
+  "guardar_cita", "responder_cita", "eliminar_cita", "vincular_cuenta",
 ]);
 
 function respuesta(status: number, body: unknown): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-function uidCandidato(token: string, projectId: string): string {
+function sesionCandidata(token: string, projectId: string): Sesion {
   try {
     const partes = token.split(".");
     if (partes.length !== 3) throw new Error();
@@ -26,22 +30,58 @@ function uidCandidato(token: string, projectId: string): string {
     if (jwt.iss !== `https://securetoken.google.com/${projectId}` || jwt.aud !== projectId ||
         typeof jwt.sub !== "string" || !jwt.sub || jwt.sub.length > 128 ||
         typeof jwt.exp !== "number" || jwt.exp <= Date.now() / 1000) throw new Error();
-    // Decodificar NO verifica una firma. Este UID solo se usa para pedir el
+    // Decodificar NO verifica una firma. Estos datos solo se usan para pedir el
     // documento propio; no se autoriza ni se consulta Supabase hasta que Firestore
     // haya aceptado el token enviado en Authorization.
-    return jwt.sub;
+    return {
+      uid: jwt.sub,
+      correo: typeof jwt.email === "string" && jwt.email.trim() ? jwt.email.trim().toLowerCase() : null,
+      correoVerificado: jwt.email_verified === true,
+    };
   } catch { throw new ErrorApi(401, "Sesión de Firebase inválida o vencida."); }
 }
 
-async function perfilFirebase(token: string, projectId: string, solicitar: Fetch): Promise<Perfil> {
-  const uid = uidCandidato(token, projectId);
-  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}` +
-    `/databases/(default)/documents/perfiles/${encodeURIComponent(uid)}`;
+// Busca la ficha cuyo email coincide con el correo verificado de la cuenta.
+async function fichaPorCorreo(sesion: Sesion, config: Config, solicitar: Fetch): Promise<Ficha> {
+  if (!sesion.correo || !sesion.correoVerificado) {
+    throw new ErrorApi(403, "Verifica tu correo para vincular tu cuenta.");
+  }
+  // ilike sin comodines: se escapan los caracteres especiales de LIKE.
+  const patron = encodeURIComponent(sesion.correo.replace(/[\\%_]/g, (c) => `\\${c}`));
+  const consulta = await solicitar(`${config.supabaseUrl.replace(/\/$/, "")}/rest/v1/pacientes` +
+    `?select=id,nombre,apellido_paterno,email&email=ilike.${patron}`, {
+    headers: { apikey: config.serviceKey, Authorization: `Bearer ${config.serviceKey}` },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!consulta.ok) throw new ErrorApi(502, "No se pudo buscar la ficha del paciente.");
+  const filas = await consulta.json();
+  // Comparación exacta, igual que el índice único de la tabla sobre lower(email).
+  const coincidencias = Array.isArray(filas) ? filas.filter((fila) =>
+    typeof fila?.id === "string" && typeof fila?.email === "string" &&
+    fila.email.trim().toLowerCase() === sesion.correo) : [];
+  if (coincidencias.length !== 1) {
+    throw new ErrorApi(403, "La cuenta aún no está vinculada a una ficha de paciente.");
+  }
+  const fila = coincidencias[0];
+  return { paciente_id: fila.id,
+    nombre: `${fila.nombre ?? ""} ${fila.apellido_paterno ?? ""}`.trim() };
+}
+
+async function cuentaFirebase(token: string, config: Config, solicitar: Fetch): Promise<Cuenta> {
+  const sesion = sesionCandidata(token, config.firebaseProjectId);
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(config.firebaseProjectId)}` +
+    `/databases/(default)/documents/perfiles/${encodeURIComponent(sesion.uid)}`;
   const consulta = await solicitar(url, {
     headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000),
   });
   if (consulta.status === 401) throw new ErrorApi(401, "Firebase rechazó la sesión.");
-  if (consulta.status === 403 || consulta.status === 404) {
+  if (consulta.status === 404) {
+    // Firestore aceptó el token pero no hay perfil: es un paciente que creó su
+    // propia cuenta. Su ficha se identifica por el correo verificado del token.
+    const ficha = await fichaPorCorreo(sesion, config, solicitar);
+    return { perfil: { uid: sesion.uid, rol: "PACIENTE", activo: true, paciente_id: ficha.paciente_id }, ficha };
+  }
+  if (consulta.status === 403) {
     throw new ErrorApi(403, "No se puede consultar el perfil propio de Firestore.");
   }
   if (!consulta.ok) throw new ErrorApi(502, "Firestore no está disponible.");
@@ -53,8 +93,8 @@ async function perfilFirebase(token: string, projectId: string, solicitar: Fetch
       (rol === "PACIENTE" && !pacienteId)) {
     throw new ErrorApi(403, "El perfil está desactivado o incompleto.");
   }
-  return { uid, rol, activo: true,
-    paciente_id: rol === "PACIENTE" ? pacienteId : null };
+  return { perfil: { uid: sesion.uid, rol, activo: true,
+    paciente_id: rol === "PACIENTE" ? pacienteId : null }, ficha: null };
 }
 
 function parametros(operacion: string, body: Record<string, unknown>): Record<string, unknown> {
@@ -87,7 +127,12 @@ export function crearHandler(config: Config, solicitar: Fetch = fetch) {
         if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error();
       } catch { throw new ErrorApi(400, "JSON inválido."); }
 
-      const perfil = await perfilFirebase(authorization.slice(7), config.firebaseProjectId, solicitar);
+      const { perfil, ficha } = await cuentaFirebase(authorization.slice(7), config, solicitar);
+      if (operacion === "vincular_cuenta") {
+        // Solo para cuentas creadas por el paciente; las demás tienen su perfil en Firestore.
+        if (!ficha) throw new ErrorApi(409, "La cuenta ya tiene un perfil habilitado.");
+        return respuesta(200, ficha);
+      }
       if (operacion === "responder_cita") {
         if (perfil.rol !== "PACIENTE") throw new ErrorApi(403, "Solo el paciente puede responder.");
       } else if (operacion !== "datos_medicos" && perfil.rol !== "MEDICO") {
