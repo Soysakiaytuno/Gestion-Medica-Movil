@@ -39,6 +39,7 @@ object Recordatorio {
                 putExtra("EXTRA_CITA_ID", cita.id)
                 putExtra("EXTRA_MOTIVO", cita.motivo)
                 putExtra("EXTRA_HORA_CITA", cita.hora)
+                putExtra("EXTRA_FECHA_CITA", cita.fecha)
             }
 
             val intentoPendiente = PendingIntent.getBroadcast(
