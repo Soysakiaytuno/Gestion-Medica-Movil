@@ -1,7 +1,8 @@
-package com.example.appmedica.data.local
+package com.example.appmedica.data.local.migrations
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.appmedica.data.local.DiagnosticoEntity
 import org.json.JSONArray
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter

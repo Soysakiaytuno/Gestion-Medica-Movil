@@ -6,6 +6,7 @@ import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.appmedica.data.local.*
+import com.example.appmedica.data.local.migrations.MIGRACION_2_3
 import com.example.appmedica.data.remote.*
 import com.example.appmedica.repository.*
 import kotlinx.coroutines.flow.first
