@@ -39,6 +39,9 @@ async function main() {
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/permisos_firestore.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/diagnosticos.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/editar_diagnosticos.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/migrations/202612070004_vencimiento_citas.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/vencimiento_citas.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/permisos_firestore.sql'), 'utf8'));
     const result = await db.query('select count(*)::int as cantidad from public.pacientes');
     if (result.rows[0].cantidad !== 1) throw new Error('La migración no conservó los datos previos o las pruebas dejaron datos');
     console.log('SQL válido: contrato existente y separado compatibles, edición exclusiva de médicos y versiones, historial normalizado, conservación de datos, RPC interna, roles de Firestore, apellido opcional, transiciones y rollback verificados en PostgreSQL local.');

@@ -22,16 +22,6 @@ interface CitaDao {
     """)
     fun observarFiltradas(estado: EstadoCita?, pacienteId: String?): Flow<List<CitaEntity>>
 
-    @Query("""
-        SELECT * FROM citas
-        WHERE (:pacienteId IS NULL OR pacienteId = :pacienteId)
-          AND estado != 'RECHAZADA'
-          AND fecha || ' ' || hora > strftime('%Y-%m-%d %H:%M', 'now', 'localtime')
-        ORDER BY fecha, hora, id
-        LIMIT 1
-    """)
-    fun observarProxima(pacienteId: String? = null): Flow<CitaEntity?>
-
     @Query("SELECT * FROM citas WHERE id = :id")
     fun observarPorId(id: String): Flow<CitaEntity?>
 
