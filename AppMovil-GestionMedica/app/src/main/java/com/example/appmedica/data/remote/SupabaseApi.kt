@@ -33,7 +33,6 @@ data class CitaDto(
     fun toEntity() = CitaEntity(id, pacienteId, fecha, hora, motivo, estado)
 }
 
-// Cada RPC devuelve una instantánea consistente y autorizada para la sesión.
 data class DatosMedicosDto(val pacientes: List<PacienteDto>, val citas: List<CitaDto>,
     val diagnosticos: List<DiagnosticoDto> = emptyList())
 data class GuardarPacientePeticion(val p_paciente: PacienteDto)
@@ -42,7 +41,6 @@ data class GuardarCitaPeticion(val p_id: String?, val p_paciente_id: String,
     val p_fecha: String, val p_hora: String, val p_motivo: String)
 data class ResponderCitaPeticion(val p_id: String, val p_estado: EstadoCita)
 
-// Ficha que el servidor encontró para un paciente que creó su propia cuenta
 data class CuentaPacienteDto(
     @SerializedName("paciente_id") val pacienteId: String,
     val nombre: String

@@ -71,7 +71,6 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
     val esPaciente = perfil.rol == RolUsuario.PACIENTE
     val esMedico = perfil.rol == RolUsuario.MEDICO
     val startDestination = if (esPaciente) INICIO_PACIENTE else INICIO
-    // La clave incluye rol y pacienteId para aislar la agenda ante cambios de perfil
     val agenda: CitasViewModel = viewModel(
         key = "citas-${perfil.uid}-${perfil.rol.name}-${perfil.pacienteId.orEmpty()}"
     ) {
@@ -204,7 +203,6 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
             }
         }
         composable("perfil") {
-            // Pantalla → ViewModel → Repository → DAO → Room (médico: pacienteId null, sin ficha)
             val paciente by remember(perfil.pacienteId) {
                 perfil.pacienteId?.let(repository::observarPaciente) ?: flowOf(null)
             }.collectAsStateWithLifecycle(initialValue = null)
@@ -224,7 +222,6 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                     onVolver = volver
                 )
             } else {
-                // Mismo buscador que la pantalla de Inicio, con su propia instancia para este formulario
                 val busqueda: BuscarPacienteViewModel = viewModel { BuscarPacienteViewModel(repository) }
                 val consulta by busqueda.query.collectAsStateWithLifecycle()
                 val coincidencias by busqueda.pacientes.collectAsStateWithLifecycle()

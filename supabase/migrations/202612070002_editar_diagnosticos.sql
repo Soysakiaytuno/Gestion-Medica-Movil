@@ -1,4 +1,3 @@
--- Aplicar después de 202612070001. Conserva todos los diagnósticos existentes.
 begin;
 alter table public.diagnosticos add column version integer not null default 1 check (version > 0);
 alter table public.diagnosticos add column actualizado_por text;
@@ -24,7 +23,6 @@ begin
         raise invalid_parameter_value using message = 'Falta la versión del diagnóstico';
     end if;
     if actual.version <> p_version then
-        -- Reintento de una edición ya confirmada: no se incrementa dos veces.
         if actual.version = p_version + 1 and actual.actualizado_por = perfil.uid
             and actual.fecha = p_fecha and actual.titulo = trim(p_titulo)
             and actual.descripcion = trim(p_descripcion) then
@@ -84,7 +82,6 @@ begin
         when 'eliminar_cita' then resultado := public.eliminar_cita(p_datos->>'p_id');
         else raise invalid_parameter_value using message = 'Operación desconocida';
     end case;
-    -- El contexto nunca se conserva como perfil del usuario en la base.
     perform set_config('app.perfil_verificado', '', true);
     return resultado;
 end;

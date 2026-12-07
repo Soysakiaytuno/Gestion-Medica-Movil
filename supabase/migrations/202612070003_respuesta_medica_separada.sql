@@ -1,5 +1,3 @@
--- Aplicar después de 202612070002, junto con la app que usa Room v3.
--- Cambia solo el contrato de lectura; no modifica ni elimina datos.
 begin;
 create or replace function public.datos_medicos() returns jsonb
 language plpgsql security definer set search_path = '' as $$

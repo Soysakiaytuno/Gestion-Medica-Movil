@@ -34,7 +34,6 @@ begin
         perform public.api_medica('editar_diagnostico',medico,cambios || '{"p_titulo":" "}');
         raise exception 'FALLO: título vacío';
     exception when check_violation then null; end;
-    -- Cualquier médico activo puede corregirlo; el autor original se conserva.
     medico := medico || '{"uid":"editor"}';
     perform public.api_medica('editar_diagnostico',medico,cambios);
     perform public.api_medica('editar_diagnostico',medico,cambios);

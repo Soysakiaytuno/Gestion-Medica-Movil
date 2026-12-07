@@ -8,7 +8,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.ResolverStyle
 
-/** Único lector del formato legado; se ejecuta una vez al actualizar la caché v2. */
 val MIGRACION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
         val diagnosticos = mutableListOf<DiagnosticoEntity>()
@@ -29,7 +28,6 @@ val MIGRACION_2_3 = object : Migration(2, 3) {
                 }
             }
         }
-        // Reconstruir ambas tablas conserva las citas sin desactivar las FK.
         db.execSQL("CREATE TABLE citas_respaldo AS SELECT * FROM citas")
         db.execSQL("DROP TABLE citas")
         db.execSQL("""CREATE TABLE pacientes_v3 (id TEXT NOT NULL PRIMARY KEY, nombre TEXT NOT NULL,

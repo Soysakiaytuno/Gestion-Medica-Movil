@@ -7,7 +7,6 @@ import androidx.room.Relation
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
-/** Lectura compuesta: Room consulta ambas tablas dentro de la misma transacción. */
 data class PacienteConDiagnosticos(
     @Embedded val paciente: PacienteEntity,
     @Relation(parentColumn = "id", entityColumn = "pacienteId")

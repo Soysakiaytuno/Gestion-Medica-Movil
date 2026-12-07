@@ -141,7 +141,6 @@ class SupabaseContratoTest {
         assertEquals("Primera visita", datos.diagnosticos.single().descripcion)
         val pacienteSerializado = JsonParser.parseString(SupabaseJson.gson.toJson(datos.pacientes.first())).asJsonObject
         assertFalse(pacienteSerializado.has("diagnosticos"))
-        // Una lista separada explícita prevalece sobre el campo anterior, incluso vacía.
         val conListaSeparada = JsonParser.parseString(json).asJsonObject
         conListaSeparada.add("diagnosticos", com.google.gson.JsonArray())
         assertTrue(SupabaseJson.gson.fromJson(conListaSeparada, DatosMedicosDto::class.java).diagnosticos.isEmpty())

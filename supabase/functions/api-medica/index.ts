@@ -1,9 +1,6 @@
-// Sin dependencias externas ni credenciales administrativas de Firebase.
-// Firestore valida el ID token de Firebase y aplica sus reglas al leer el perfil.
 type Config = { firebaseProjectId: string; supabaseUrl: string; serviceKey: string };
 type Perfil = { uid: string; rol: string; activo: boolean; paciente_id: string | null };
 type Sesion = { uid: string; correo: string | null; correoVerificado: boolean };
-// Ficha encontrada por correo para un paciente que creó su propia cuenta.
 type Ficha = { paciente_id: string; nombre: string };
 type Cuenta = { perfil: Perfil; ficha: Ficha | null };
 type Fetch = typeof fetch;
@@ -30,9 +27,6 @@ function sesionCandidata(token: string, projectId: string): Sesion {
     if (jwt.iss !== `https://securetoken.google.com/${projectId}` || jwt.aud !== projectId ||
         typeof jwt.sub !== "string" || !jwt.sub || jwt.sub.length > 128 ||
         typeof jwt.exp !== "number" || jwt.exp <= Date.now() / 1000) throw new Error();
-    // Decodificar NO verifica una firma. Estos datos solo se usan para pedir el
-    // documento propio; no se autoriza ni se consulta Supabase hasta que Firestore
-    // haya aceptado el token enviado en Authorization.
     return {
       uid: jwt.sub,
       correo: typeof jwt.email === "string" && jwt.email.trim() ? jwt.email.trim().toLowerCase() : null,
@@ -41,12 +35,10 @@ function sesionCandidata(token: string, projectId: string): Sesion {
   } catch { throw new ErrorApi(401, "Sesión de Firebase inválida o vencida."); }
 }
 
-// Busca la ficha cuyo email coincide con el correo verificado de la cuenta.
 async function fichaPorCorreo(sesion: Sesion, config: Config, solicitar: Fetch): Promise<Ficha> {
   if (!sesion.correo || !sesion.correoVerificado) {
     throw new ErrorApi(403, "Verifica tu correo para vincular tu cuenta.");
   }
-  // ilike sin comodines: se escapan los caracteres especiales de LIKE.
   const patron = encodeURIComponent(sesion.correo.replace(/[\\%_]/g, (c) => `\\${c}`));
   const consulta = await solicitar(`${config.supabaseUrl.replace(/\/$/, "")}/rest/v1/pacientes` +
     `?select=id,nombre,apellido_paterno,email&email=ilike.${patron}`, {
@@ -55,7 +47,6 @@ async function fichaPorCorreo(sesion: Sesion, config: Config, solicitar: Fetch):
   });
   if (!consulta.ok) throw new ErrorApi(502, "No se pudo buscar la ficha del paciente.");
   const filas = await consulta.json();
-  // Comparación exacta, igual que el índice único de la tabla sobre lower(email).
   const coincidencias = Array.isArray(filas) ? filas.filter((fila) =>
     typeof fila?.id === "string" && typeof fila?.email === "string" &&
     fila.email.trim().toLowerCase() === sesion.correo) : [];
@@ -76,8 +67,6 @@ async function cuentaFirebase(token: string, config: Config, solicitar: Fetch): 
   });
   if (consulta.status === 401) throw new ErrorApi(401, "Firebase rechazó la sesión.");
   if (consulta.status === 404) {
-    // Firestore aceptó el token pero no hay perfil: es un paciente que creó su
-    // propia cuenta. Su ficha se identifica por el correo verificado del token.
     const ficha = await fichaPorCorreo(sesion, config, solicitar);
     return { perfil: { uid: sesion.uid, rol: "PACIENTE", activo: true, paciente_id: ficha.paciente_id }, ficha };
   }
@@ -98,7 +87,6 @@ async function cuentaFirebase(token: string, config: Config, solicitar: Fetch): 
 }
 
 function parametros(operacion: string, body: Record<string, unknown>): Record<string, unknown> {
-  // Lista explícita: el cliente no puede enviar un perfil ni contexto de permisos.
   const campos: Record<string, string[]> = {
     datos_medicos: [], guardar_paciente: ["p_paciente"],
     editar_diagnostico: ["p_id", "p_paciente_id", "p_fecha", "p_titulo", "p_descripcion", "p_version"],
@@ -131,7 +119,6 @@ export function crearHandler(config: Config, solicitar: Fetch = fetch) {
 
       const { perfil, ficha } = await cuentaFirebase(authorization.slice(7), config, solicitar);
       if (operacion === "vincular_cuenta") {
-        // Solo para cuentas creadas por el paciente; las demás tienen su perfil en Firestore.
         if (!ficha) throw new ErrorApi(409, "La cuenta ya tiene un perfil habilitado.");
         return respuesta(200, ficha);
       }
@@ -155,13 +142,11 @@ export function crearHandler(config: Config, solicitar: Fetch = fetch) {
       return respuesta(200, await resultado.json());
     } catch (error) {
       if (error instanceof ErrorApi) return respuesta(error.status, { error: error.message });
-      // No exponer tokens, claves ni respuestas de otros servicios.
       return respuesta(502, { error: "No se pudo conectar con los servicios remotos." });
     }
   };
 }
 
-// Las claves internas de Supabase solo existen aquí, nunca en Android.
 if (typeof Deno !== "undefined") {
   Deno.serve(crearHandler({
     firebaseProjectId: Deno.env.get("FIREBASE_PROJECT_ID") ?? "",

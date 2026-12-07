@@ -14,8 +14,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun historialDao(): HistorialDao
 
     companion object {
-        // Caché aislada por cuenta, rol y paciente vinculado. La base local anterior
-        // se conserva sin subirla automáticamente ni mezclarla con el servidor.
         fun paraSesion(contexto: Context, claveSesion: String): AppDatabase {
             val hash = java.security.MessageDigest.getInstance("SHA-256")
                 .digest(claveSesion.toByteArray()).joinToString("") { "%02x".format(it) }

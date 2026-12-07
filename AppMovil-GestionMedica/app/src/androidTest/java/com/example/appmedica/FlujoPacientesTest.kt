@@ -49,8 +49,6 @@ class FlujoPacientesTest {
     @After fun cerrar() { db.close() }
 
     @Test fun guardaPacienteRemotoYAbreSuHistorialDesdeRoom() {
-        // El formulario se precarga para comprobar guardado y navegación, sin
-        // depender del teclado del emulador. La validación sigue ejecutándose.
         registro.actualizarFormulario {
             RegistroPacienteFormulario("Josue", "Prueba", "", "01234567",
                 "2000-02-29", "demo@example.com", "70012345")

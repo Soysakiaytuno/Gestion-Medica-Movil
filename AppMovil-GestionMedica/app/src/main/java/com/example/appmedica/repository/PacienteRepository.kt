@@ -15,8 +15,6 @@ class PacienteRepository(private val almacen: AlmacenMedico) {
     fun observarPaciente(id: String) = dao.observarPorId(id).map { it?.toDominio() }
 
     suspend fun registrar(paciente: Paciente): ResultadoRegistroPaciente {
-        // Estas consultas dan respuesta inmediata; las restricciones únicas del servidor
-        // vuelven a comprobar los duplicados entre dispositivos.
         if (dao.existeCi(paciente.ci)) return ResultadoRegistroPaciente.CI_DUPLICADO
         if (dao.existeEmail(paciente.email)) return ResultadoRegistroPaciente.EMAIL_DUPLICADO
         guardar(paciente)

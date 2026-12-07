@@ -47,7 +47,7 @@ test('usa UID de la sesión y rol de Firestore sin claim especial ni perfiles Po
 test('un UID decodificado no autoriza si Firestore rechaza la firma', async () => {
   const env = entorno({ firestoreStatus: 401 });
   assert.equal((await env.request()).status, 401);
-  assert.equal(env.llamadas.length, 1); // Nunca llegó a la base.
+  assert.equal(env.llamadas.length, 1);
 });
 
 test('sin token no consulta Firestore ni la base', async () => {
@@ -110,7 +110,6 @@ test('fallos de servicios no filtran claves ni habilitan consultas sin perfil', 
   assert.equal((await result.text()).includes(config.serviceKey), false);
 });
 
-// Cuenta creada por el propio paciente: Firebase Auth, sin documento en Firestore.
 const sinPerfil = { documento: { error: { code: 404, status: 'NOT_FOUND' } }, firestoreStatus: 404 };
 const fichaCamila = { id: 'pac-camila', nombre: 'Camila', apellido_paterno: 'Catorceno', email: 'Camila@Example.com ' };
 const tokenVerificado = (cambios = {}) =>
@@ -121,7 +120,7 @@ test('cuenta sin perfil y con correo verificado se vincula con la ficha de ese c
   const response = await env.request('vincular_cuenta', { paciente_id: 'ajeno' }, tokenVerificado());
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { paciente_id: 'pac-camila', nombre: 'Camila Catorceno' });
-  assert.equal(env.llamadas.length, 2); // Firestore y la búsqueda de la ficha; nada más.
+  assert.equal(env.llamadas.length, 2);
   assert.match(env.llamadas[1].url, /\/rest\/v1\/pacientes\?select=id,nombre,apellido_paterno,email&email=ilike\.camila%40example\.com$/);
   assert.equal(env.llamadas[1].options.headers.apikey, config.serviceKey);
 });
@@ -135,7 +134,7 @@ test('paciente vinculado por correo consulta solo sus datos y no modifica los de
   for (const operation of ['guardar_cita', 'eliminar_cita', 'guardar_paciente', 'guardar_diagnostico', 'editar_diagnostico']) {
     const otro = entorno({ ...sinPerfil, fichas: [fichaCamila] });
     assert.equal((await otro.request(operation, { rol: 'MEDICO' }, tokenVerificado())).status, 403);
-    assert.equal(otro.llamadas.length, 2); // Nunca llegó a la base.
+    assert.equal(otro.llamadas.length, 2);
   }
 });
 

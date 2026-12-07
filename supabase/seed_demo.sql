@@ -1,4 +1,3 @@
--- Opcional, solo datos ficticios. Ejecutar después de la migración de diagnósticos.
 insert into public.pacientes (
     id, nombre, apellido_paterno, apellido_materno, ci, email, celular, fecha_nacimiento
 ) values (

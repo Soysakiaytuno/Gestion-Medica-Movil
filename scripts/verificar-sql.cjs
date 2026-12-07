@@ -1,5 +1,3 @@
-// PostgreSQL temporal en memoria. Recibe la ruta de @electric-sql/pglite instalado
-// fuera del proyecto; no se añade ninguna dependencia a la app Android.
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const { PGlite } = require(process.argv[2] || '@electric-sql/pglite');
@@ -37,7 +35,6 @@ async function main() {
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/permisos_firestore.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/diagnosticos.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/editar_diagnosticos.sql'), 'utf8'));
-    // La app admite el contrato existente y el separado; 003 no es requisito del equipo.
     await db.exec(readFileSync(resolve(__dirname, '../supabase/migrations/202612070003_respuesta_medica_separada.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/permisos_firestore.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/diagnosticos.sql'), 'utf8'));

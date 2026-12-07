@@ -6,9 +6,6 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonParseException
 import java.lang.reflect.Type
 
-/** Compatibilidad HTTP con el servidor existente y con la respuesta separada.
- * La persistencia siempre recibe listas independientes, nunca JSON ni diagnósticos en pacientes.
- */
 internal class DatosMedicosDeserializer : JsonDeserializer<DatosMedicosDto> {
     override fun deserialize(json: JsonElement, type: Type, context: JsonDeserializationContext): DatosMedicosDto {
         if (!json.isJsonObject) throw JsonParseException("Respuesta médica inválida")
@@ -33,7 +30,6 @@ internal class DatosMedicosDeserializer : JsonDeserializer<DatosMedicosDto> {
         return DatosMedicosDto(pacientes.toList(), citas.toList(), diagnosticos)
     }
 
-    // Representación del contrato HTTP anterior, aislada de las entidades y del dominio.
     private data class HistorialRemoto(val id: String, val diagnosticos: List<DiagnosticoAnidado>?)
     private data class DiagnosticoAnidado(val id: String, val fecha: String, val titulo: String,
         val descripcion: String, val version: Int)

@@ -2,7 +2,6 @@ package com.example.appmedica
 
 import com.example.appmedica.data.remote.*
 
-/** Respuestas controladas para probar el cliente; no sustituye pruebas de RLS en Supabase. */
 class ApiMedicaPrueba : SupabaseApi {
     var respuesta = DatosMedicosDto(emptyList(), emptyList())
     var fallo: Exception? = null

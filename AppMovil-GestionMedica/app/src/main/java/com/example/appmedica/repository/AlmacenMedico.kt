@@ -10,7 +10,6 @@ import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
 import java.io.IOException
 
-/** Room contiene exclusivamente la última respuesta del servidor de esta cuenta. */
 class AlmacenMedico(
     val database: AppDatabase,
     private val api: () -> SupabaseApi,
@@ -41,7 +40,6 @@ class AlmacenMedico(
             throw ErrorOperacion("No se pudo completar la acción. Inténtalo más tarde; si el problema continúa, contacta al responsable.", e)
         }
         try {
-            // Un servidor con el contrato anterior no debe borrar el historial local.
             val diagnosticos = requireNotNull(datos.diagnosticos) { "Falta la colección de diagnósticos" }
                 .map { it.toEntity() }
             database.withTransaction {

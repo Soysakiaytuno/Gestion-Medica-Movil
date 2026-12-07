@@ -105,7 +105,6 @@ private fun FormularioPaciente(
             .fillMaxSize()
             .background(FondoBlanco)
     ) {
-        // Campos: ocupan el espacio disponible y hacen scroll
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -147,7 +146,6 @@ private fun FormularioPaciente(
             }
         }
 
-        // Botones: fijos abajo
         Column(
             modifier = Modifier
                 .fillMaxWidth()

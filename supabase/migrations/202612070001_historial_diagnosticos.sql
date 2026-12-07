@@ -1,4 +1,3 @@
--- Aplicar después de las tres migraciones 20261124. La transacción conserva el historial.
 begin;
 create table public.diagnosticos (
     id text primary key check (length(trim(id)) > 0),
@@ -6,16 +5,13 @@ create table public.diagnosticos (
     fecha date not null,
     titulo text not null check (length(trim(titulo)) between 1 and 200),
     descripcion text not null check (length(trim(descripcion)) between 1 and 10000),
-    medico_uid text, -- NULL solo para registros antiguos cuyo autor se desconoce.
+    medico_uid text,
     creado_en timestamptz not null default now()
 );
 create index diagnosticos_paciente_fecha on public.diagnosticos(paciente_id, fecha desc, creado_en desc, id);
 alter table public.diagnosticos enable row level security;
 revoke all on public.diagnosticos from public, anon, authenticated;
 
--- ID estable incluso si el JSON antiguo repite IDs entre pacientes.
--- Fechas heredadas admitidas: AAAA-MM-DD y DD/MM/AAAA. Una fecha inválida
--- cancela toda la migración: nunca se descarta silenciosamente el historial.
 insert into public.diagnosticos(id, paciente_id, fecha, titulo, descripcion)
 select 'legado-' || md5(p.id || ':' || d.pos::text), p.id,
     case when d.valor->>'fecha' ~ '^\d{2}/\d{2}/\d{4}$'
@@ -26,7 +22,6 @@ from public.pacientes p cross join lateral jsonb_array_elements(p.diagnosticos) 
 
 alter table public.pacientes drop column diagnosticos;
 
--- JSON es únicamente el contrato de transporte; el historial se lee de su tabla.
 create or replace function public.datos_medicos() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare perfil public.perfil_verificado := public.mi_perfil();
@@ -58,7 +53,6 @@ begin
        or p_fecha < (select fecha_nacimiento from public.pacientes where id = p_paciente_id) then
         raise invalid_parameter_value using message = 'Fecha de atención inválida';
     end if;
-    -- Solo se agregan registros. Un reintento con el mismo ID y contenido es seguro.
     insert into public.diagnosticos(id,paciente_id,fecha,titulo,descripcion,medico_uid)
     values(p_id,p_paciente_id,p_fecha,trim(p_titulo),trim(p_descripcion),perfil.uid)
     on conflict(id) do nothing;
@@ -113,7 +107,6 @@ begin
         when 'eliminar_cita' then resultado := public.eliminar_cita(p_datos->>'p_id');
         else raise invalid_parameter_value using message = 'Operación desconocida';
     end case;
-    -- El contexto nunca se conserva como perfil del usuario en la base.
     perform set_config('app.perfil_verificado', '', true);
     return resultado;
 end;

@@ -1,4 +1,3 @@
--- Tras las cuatro migraciones. No deja datos de prueba.
 begin;
 insert into public.pacientes(id,nombre,apellido_paterno,ci,email,celular,fecha_nacimiento)
 values ('__diag_a','Ana','Prueba','99900001','diag-a@example.com','70000000','2000-01-01'),
@@ -27,10 +26,9 @@ begin
         raise exception 'FALLO: paciente creó un diagnóstico';
     exception when insufficient_privilege then null; end;
     perform public.api_medica('guardar_diagnostico',medico,entrada);
-    perform public.api_medica('guardar_diagnostico',medico,entrada); -- Reintento idéntico.
+    perform public.api_medica('guardar_diagnostico',medico,entrada);
     perform public.api_medica('guardar_diagnostico',medico,entrada || '{"p_id":"__diag_2","p_fecha":"2026-02-01","p_titulo":"Segundo"}');
     perform public.api_medica('guardar_diagnostico',medico,entrada || '{"p_id":"__diag_otro","p_paciente_id":"__diag_b"}');
-    -- Guardar la ficha no borra ni cambia el historial aunque el cliente envíe JSON.
     perform public.api_medica('guardar_paciente',medico,'{"p_paciente":{"id":"__diag_a",
       "nombre":"Ana","apellido_paterno":"Prueba","ci":"99900001","email":"diag-a@example.com",
       "celular":"70000000","fecha_nacimiento":"2000-01-01","diagnosticos":[]}}');
