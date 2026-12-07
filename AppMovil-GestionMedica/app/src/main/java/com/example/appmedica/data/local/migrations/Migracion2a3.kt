@@ -40,10 +40,10 @@ val MIGRACION_2_3 = object : Migration(2, 3) {
         db.execSQL("CREATE UNIQUE INDEX index_pacientes_ci ON pacientes(ci)")
         db.execSQL("CREATE UNIQUE INDEX index_pacientes_email ON pacientes(email)")
         db.execSQL("""CREATE TABLE citas (id TEXT NOT NULL PRIMARY KEY, pacienteId TEXT NOT NULL, fecha TEXT NOT NULL,
-            hora TEXT NOT NULL, motivo TEXT NOT NULL, estado TEXT NOT NULL,
+            hora TEXT NOT NULL, motivo TEXT NOT NULL, estado TEXT NOT NULL, notificado INTEGER NOT NULL,
             FOREIGN KEY(pacienteId) REFERENCES pacientes(id) ON UPDATE NO ACTION ON DELETE RESTRICT)""")
         db.execSQL("CREATE INDEX index_citas_pacienteId ON citas(pacienteId)")
-        db.execSQL("INSERT INTO citas SELECT id,pacienteId,fecha,hora,motivo,estado FROM citas_respaldo")
+        db.execSQL("INSERT INTO citas SELECT id,pacienteId,fecha,hora,motivo,estado,0 FROM citas_respaldo")
         db.execSQL("DROP TABLE citas_respaldo")
         db.execSQL("""CREATE TABLE diagnosticos (id TEXT NOT NULL PRIMARY KEY, pacienteId TEXT NOT NULL,
             fecha TEXT NOT NULL, titulo TEXT NOT NULL, descripcion TEXT NOT NULL, version INTEGER NOT NULL,
