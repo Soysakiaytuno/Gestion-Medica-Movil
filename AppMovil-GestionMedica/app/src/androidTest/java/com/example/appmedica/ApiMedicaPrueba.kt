@@ -30,7 +30,11 @@ class ApiMedicaPrueba : SupabaseApi {
         return responder(token, body)
     }
     override suspend fun guardarCita(token: String, body: GuardarCitaPeticion) = responder(token, body)
-    override suspend fun responderCita(token: String, body: ResponderCitaPeticion) = responder(token, body)
+    var alResponderCita: ((ResponderCitaPeticion) -> DatosMedicosDto)? = null
+    override suspend fun responderCita(token: String, body: ResponderCitaPeticion): DatosMedicosDto {
+        alResponderCita?.let { respuesta = it(body) }
+        return responder(token, body)
+    }
     override suspend fun eliminarCita(token: String, body: EliminarPeticion) = responder(token, body)
     override suspend fun vincularCuenta(token: String, body: Map<String, String>): CuentaPacienteDto {
         responder(token, body)

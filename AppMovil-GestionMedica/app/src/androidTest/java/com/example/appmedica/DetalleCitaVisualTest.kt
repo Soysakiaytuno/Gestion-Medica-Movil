@@ -62,4 +62,37 @@ class DetalleCitaVisualTest {
         compose.onNodeWithText("Aceptar cita").assertIsDisplayed()
         compose.onNodeWithContentDescription("Editar cita").assertDoesNotExist()
     }
+
+    @Test fun detalleCitaRechazadaMuestraJustificativo() {
+        val citaRechazada = cita.copy(
+            estado = EstadoCita.RECHAZADA,
+            motivoRechazo = "No podré asistir por viaje laboral."
+        )
+        compose.setContent {
+            DetalleCitaScreen(
+                citaRechazada.id,
+                DetalleCitaDatos(citaRechazada, cargando = false),
+                listOf(paciente),
+                CitasEstado(RolUsuario.PACIENTE, paciente.id),
+                {},
+                { _, _ -> },
+                {},
+                {}
+            )
+        }
+        compose.onNodeWithText("Justificativo de rechazo").assertIsDisplayed()
+        compose.onNodeWithText("No podré asistir por viaje laboral.").assertIsDisplayed()
+        val etapa = InstrumentationRegistry.getArguments().getString("captura", "despues")
+        val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
+        val uri = checkNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "detalle-cita-rechazada.png")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/AppMedicaPruebas/$etapa")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }))
+        resolver.openOutputStream(uri)!!.use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+    }
 }

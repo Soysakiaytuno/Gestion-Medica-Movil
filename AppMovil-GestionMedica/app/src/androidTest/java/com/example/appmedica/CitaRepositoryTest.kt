@@ -1,9 +1,15 @@
 package com.example.appmedica
 
 import androidx.room.Room
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.appmedica.data.local.AppDatabase
+import com.example.appmedica.data.local.CitaEntity
+import com.example.appmedica.data.local.migrations.MIGRACION_2_3
+import com.example.appmedica.data.local.migrations.MIGRACION_3_4
 import com.example.appmedica.data.remote.*
 import com.example.appmedica.model.*
 import com.example.appmedica.repository.*
@@ -62,5 +68,96 @@ class CitaRepositoryTest {
             almacen.actualizar()
             assertTrue(db.pacienteDao().observarTodos().first().isEmpty())
         } finally { db.close() }
+    }
+
+    @Test fun rechazoExigeJustificativoYPersisteMotivoRecortadoEnRoom() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val manana = LocalDate.now().plusDays(1).toString()
+            val cita = CitaDto("c1", "pac-1", manana, "10:00", "Control", EstadoCita.PENDIENTE)
+            val api = ApiMedicaPrueba().apply {
+                respuesta = DatosMedicosDto(listOf(pacienteRemoto()), listOf(cita))
+                alResponderCita = { peticion ->
+                    DatosMedicosDto(
+                        listOf(pacienteRemoto()),
+                        listOf(cita.copy(estado = peticion.p_estado, motivoRechazo = peticion.p_motivo_rechazo))
+                    )
+                }
+            }
+            val almacen = AlmacenMedico(db, { api }, { "token" })
+            val repo = CitaRepository(almacen)
+            almacen.actualizar()
+            api.ultimaPeticion = null
+
+            for (invalido in listOf(null, "", "   ", "\n\t  ")) {
+                try {
+                    repo.responder("c1", EstadoCita.RECHAZADA, RolUsuario.PACIENTE, invalido)
+                    fail("Debió bloquear el rechazo con justificativo inválido")
+                } catch (error: IllegalArgumentException) {
+                    assertEquals("Ingresa un justificativo para rechazar la cita.", error.message)
+                }
+                assertNull(api.ultimaPeticion)
+                val sinCambios = repo.observarCita("c1").first()
+                assertEquals(EstadoCita.PENDIENTE, sinCambios?.estado)
+                assertNull(sinCambios?.motivoRechazo)
+            }
+
+            repo.responder("c1", EstadoCita.RECHAZADA, RolUsuario.PACIENTE, "  No podré asistir hoy  ")
+            assertEquals(
+                ResponderCitaPeticion("c1", EstadoCita.RECHAZADA, "No podré asistir hoy"),
+                api.ultimaPeticion
+            )
+            val persistida = repo.observarCita("c1").first()
+            assertEquals(EstadoCita.RECHAZADA, persistida?.estado)
+            assertEquals("No podré asistir hoy", persistida?.motivoRechazo)
+        } finally { db.close() }
+    }
+
+    @Test fun migracionRoom3a4ConservaCitasExistentesConMotivoRechazoNulo() = runBlocking {
+        val dbName = "test-migracion-3-4-${System.nanoTime()}.db"
+        context.deleteDatabase(dbName)
+        val helperV3 = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(dbName)
+                .callback(object : SupportSQLiteOpenHelper.Callback(3) {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        db.execSQL("CREATE TABLE IF NOT EXISTS `pacientes` (`id` TEXT NOT NULL, `nombre` TEXT NOT NULL, `apellidoPaterno` TEXT NOT NULL, `apellidoMaterno` TEXT NOT NULL, `ci` TEXT NOT NULL, `email` TEXT NOT NULL COLLATE NOCASE, `celular` TEXT NOT NULL, `fechaNacimiento` TEXT NOT NULL, PRIMARY KEY(`id`))")
+                        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_pacientes_ci` ON `pacientes` (`ci`)")
+                        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_pacientes_email` ON `pacientes` (`email`)")
+                        db.execSQL("CREATE TABLE IF NOT EXISTS `citas` (`id` TEXT NOT NULL, `pacienteId` TEXT NOT NULL, `fecha` TEXT NOT NULL, `hora` TEXT NOT NULL, `motivo` TEXT NOT NULL, `estado` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`pacienteId`) REFERENCES `pacientes`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )")
+                        db.execSQL("CREATE INDEX IF NOT EXISTS `index_citas_pacienteId` ON `citas` (`pacienteId`)")
+                        db.execSQL("CREATE TABLE IF NOT EXISTS `diagnosticos` (`id` TEXT NOT NULL, `pacienteId` TEXT NOT NULL, `fecha` TEXT NOT NULL, `titulo` TEXT NOT NULL, `descripcion` TEXT NOT NULL, `version` INTEGER NOT NULL, `creadoEn` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`pacienteId`) REFERENCES `pacientes`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )")
+                        db.execSQL("CREATE INDEX IF NOT EXISTS `index_diagnosticos_pacienteId_fecha` ON `diagnosticos` (`pacienteId`, `fecha`)")
+                        db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+                        db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c71fb8078734049faf6fde998604f09b')")
+                    }
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+                })
+                .build()
+        )
+        helperV3.writableDatabase.use { v3 ->
+            v3.execSQL("INSERT INTO pacientes VALUES ('pac-1','Ana','López','','12345678','ana@example.com','70012345','2000-01-01')")
+            v3.execSQL("INSERT INTO citas VALUES ('c-v3','pac-1','2030-01-01','09:00','Control v3','PENDIENTE')")
+        }
+        helperV3.close()
+
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
+            .addMigrations(MIGRACION_2_3, MIGRACION_3_4)
+            .build()
+        try {
+            val migrada = db.citaDao().observarPorId("c-v3").first()
+            assertNotNull(migrada)
+            assertEquals("Control v3", migrada?.motivo)
+            assertEquals(EstadoCita.PENDIENTE, migrada?.estado)
+            assertNull(migrada?.motivoRechazo)
+
+            db.citaDao().insertarTodas(
+                listOf(CitaEntity("c-v4", "pac-1", "2030-01-02", "10:00", "Control v4", EstadoCita.RECHAZADA, "Motivo v4"))
+            )
+            assertEquals("Motivo v4", db.citaDao().observarPorId("c-v4").first()?.motivoRechazo)
+        } finally {
+            db.close()
+            context.deleteDatabase(dbName)
+        }
     }
 }
