@@ -79,6 +79,12 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
     val datosAgenda by agenda.datos.collectAsStateWithLifecycle()
     val estadoAgenda by agenda.estado.collectAsStateWithLifecycle()
     val volver: () -> Unit = { navController.popBackStack() }
+    val nuevaCita: () -> Unit = {
+        if (esMedico) {
+            agenda.prepararFormulario()
+            navController.navigate("formulario_cita") { launchSingleTop = true }
+        }
+    }
     val redirigirAlInicio: () -> Unit = {
         val destino = if (esPaciente) INICIO_PACIENTE else INICIO
         navController.navigate(destino) {
@@ -155,6 +161,7 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                         onQueryChange = busqueda::onQueryChange,
                         irAgregarPaciente = registrar,
                         irDetallesPaciente = abrirHistorial,
+                        irAgendarCita = nuevaCita,
                         irAgenda = { navController.navigate("citas") { launchSingleTop = true } },
                         irCatalogo = { navController.navigate(CATALOGO_MEDICAMENTOS) { launchSingleTop = true } },
                         irDetalleCita = { id ->
@@ -190,12 +197,7 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
             ContenidoActualizable(actualizando, onActualizar) {
                 AgendaCitasScreen(datosAgenda, estadoAgenda,
                     onFiltro = agenda::seleccionarFiltro,
-                    onNueva = {
-                        if (esMedico) {
-                            agenda.prepararFormulario()
-                            navController.navigate("formulario_cita") { launchSingleTop = true }
-                        }
-                    },
+                    onNueva = nuevaCita,
                     onDetalle = { id ->
                         agenda.limpiarError()
                         navController.navigate("cita/${Uri.encode(id)}") { launchSingleTop = true }

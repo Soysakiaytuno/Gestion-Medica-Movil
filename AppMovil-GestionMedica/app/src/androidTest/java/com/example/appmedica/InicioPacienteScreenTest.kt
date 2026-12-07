@@ -58,7 +58,8 @@ class InicioPacienteScreenTest {
 
         compose.onNodeWithText("Agregar paciente").assertDoesNotExist()
         compose.onNodeWithText("Recetar").assertDoesNotExist()
-        compose.onNodeWithText("Agenda de Citas").assertDoesNotExist()
+        compose.onNodeWithText("Agendar cita").assertDoesNotExist()
+        compose.onNodeWithText("Ver agenda").assertDoesNotExist()
         compose.onNodeWithText("Buscar nombre").assertDoesNotExist()
     }
 
