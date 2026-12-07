@@ -39,10 +39,10 @@ begin
     perform public.api_medica('editar_diagnostico',medico,cambios);
     perform public.api_medica('editar_diagnostico',medico,cambios);
     datos := public.api_medica('datos_medicos',paciente,'{}');
-    d := datos->'diagnosticos'->0;
-    if jsonb_array_length(datos->'diagnosticos') <> 1
+    d := coalesce(datos->'diagnosticos', datos->'pacientes'->0->'diagnosticos')->0;
+    if jsonb_array_length(coalesce(datos->'diagnosticos', datos->'pacientes'->0->'diagnosticos')) <> 1
         or d->>'titulo' <> 'Corregido' or d->>'fecha' <> '2026-02-01' or d->>'version' <> '2'
-        or d->>'medico_uid' <> 'autor' then raise exception 'FALLO: edición, versión o conservación del autor'; end if;
+        or coalesce(d->>'medico_uid',d->>'medicoUid') <> 'autor' then raise exception 'FALLO: edición, versión o conservación del autor'; end if;
     begin
         perform public.api_medica('editar_diagnostico',medico,cambios || '{"p_titulo":"Edición obsoleta"}');
         raise exception 'FALLO: sobreescritura concurrente';

@@ -112,14 +112,50 @@ class SupabaseContratoTest {
             assertEquals(3, json["p_version"].asInt)
             assertEquals("d", json["p_id"].asString)
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("OK")
-                .body("""{"pacientes":[],"citas":[],"diagnosticos":[]}""".toResponseBody("application/json".toMediaType())).build()
+                .body("""{"pacientes":[{"id":"p","nombre":"Ana","apellido_paterno":"López","apellido_materno":"",
+                    "ci":"12345678","email":"ana@example.com","celular":"70000000","fecha_nacimiento":"2000-01-01",
+                    "diagnosticos":[{"id":"d","fecha":"2026-01-01","titulo":"Control","descripcion":"Detalle","version":4}]}],
+                    "citas":[]}""".toResponseBody("application/json".toMediaType())).build()
         }.build()
         val api = Retrofit.Builder().baseUrl("https://demo.example/").client(client)
             .addConverterFactory(GsonConverterFactory.create(SupabaseJson.gson)).build().create(SupabaseApi::class.java)
         val datos = api.editarDiagnostico("Bearer token", EditarDiagnosticoPeticion("d", "p", "2026-01-01", "Control", "Detalle", 3))
-        assertTrue(datos.pacientes.isEmpty())
+        assertEquals("p", datos.diagnosticos.single().pacienteId)
+        assertEquals(4, datos.diagnosticos.single().version)
         val diagnostico = SupabaseJson.gson.fromJson("""{"id":"d","fecha":"2026-01-01","titulo":"Control","descripcion":"Detalle","version":4}""",
             com.example.appmedica.model.Diagnostico::class.java)
         assertEquals(4, diagnostico.version)
+    }
+    @Test fun servidorExistenteSeLeeSinPedirUnaNuevaMigracionSql() {
+        val json = """{"pacientes":[{"id":"p1","nombre":"Ana","apellido_paterno":"López",
+            "apellido_materno":"","ci":"12345678","email":"ana@example.com","celular":"70000000",
+            "fecha_nacimiento":"2000-01-01","diagnosticos":[{"id":"d1","fecha":"2026-01-01",
+            "titulo":"Control","descripcion":"Primera visita","version":3}]},
+            {"id":"p2","nombre":"Otro","apellido_paterno":"Paciente","apellido_materno":"",
+            "ci":"87654321","email":"otro@example.com","celular":"70000001",
+            "fecha_nacimiento":"2000-01-01","diagnosticos":[]}],"citas":[]}"""
+        val datos = SupabaseJson.gson.fromJson(json, DatosMedicosDto::class.java)
+        assertEquals(2, datos.pacientes.size)
+        assertEquals("p1", datos.diagnosticos.single().pacienteId)
+        assertEquals(3, datos.diagnosticos.single().version)
+        assertEquals("Primera visita", datos.diagnosticos.single().descripcion)
+        val pacienteSerializado = JsonParser.parseString(SupabaseJson.gson.toJson(datos.pacientes.first())).asJsonObject
+        assertFalse(pacienteSerializado.has("diagnosticos"))
+        // Una lista separada explícita prevalece sobre el campo anterior, incluso vacía.
+        val conListaSeparada = JsonParser.parseString(json).asJsonObject
+        conListaSeparada.add("diagnosticos", com.google.gson.JsonArray())
+        assertTrue(SupabaseJson.gson.fromJson(conListaSeparada, DatosMedicosDto::class.java).diagnosticos.isEmpty())
+    }
+
+    @Test fun unaRespuestaSinPacientesDelServidorExistenteEsValida() {
+        val datos = SupabaseJson.gson.fromJson("""{"pacientes":[],"citas":[]}""", DatosMedicosDto::class.java)
+        assertTrue(datos.diagnosticos.isEmpty())
+    }
+
+    @Test fun rechazaUnHistorialIncompletoParaNoReemplazarLaCacheConDatosFaltantes() {
+        try {
+            SupabaseJson.gson.fromJson("""{"pacientes":[{"id":"p"}],"citas":[]}""", DatosMedicosDto::class.java)
+            fail("Debió rechazar un paciente sin historial ni colección separada")
+        } catch (_: com.google.gson.JsonParseException) { }
     }
 }

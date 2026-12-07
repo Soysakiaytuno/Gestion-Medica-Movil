@@ -35,13 +35,13 @@ begin
       "nombre":"Ana","apellido_paterno":"Prueba","ci":"99900001","email":"diag-a@example.com",
       "celular":"70000000","fecha_nacimiento":"2000-01-01","diagnosticos":[]}}');
     datos := public.api_medica('datos_medicos',paciente,'{}');
-    historial := datos->'diagnosticos';
+    historial := coalesce(datos->'diagnosticos', datos->'pacientes'->0->'diagnosticos');
     if jsonb_array_length(datos->'pacientes') <> 1 or jsonb_array_length(historial) <> 2
         or historial->0->>'titulo' <> 'Segundo' or historial->1->>'titulo' <> 'Primero'
-        or historial->0->>'medico_uid' <> 'medico-real' then
+        or coalesce(historial->0->>'medico_uid', historial->0->>'medicoUid') <> 'medico-real' then
         raise exception 'FALLO: historial completo, autor, orden o aislamiento';
     end if;
-    if (datos->'pacientes'->0) ? 'diagnosticos' or historial->0->>'paciente_id' <> '__diag_a' then
+    if datos ? 'diagnosticos' and ((datos->'pacientes'->0) ? 'diagnosticos' or historial->0->>'paciente_id' <> '__diag_a') then
         raise exception 'FALLO: respuesta no separada o historial ajeno';
     end if;
     begin

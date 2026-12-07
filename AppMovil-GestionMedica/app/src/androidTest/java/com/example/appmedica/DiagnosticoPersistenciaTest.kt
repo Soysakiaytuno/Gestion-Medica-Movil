@@ -86,11 +86,14 @@ class DiagnosticoPersistenciaTest {
             assertEquals("Paciente", PacienteRepository(almacen).observarPaciente(p.id).first()!!.nombre)
             assertEquals(2, repository.observarPorPaciente(p.id).first().size)
             assertNotNull(PacienteRepository(almacen).observarPaciente(otro.id).first())
-            api.respuesta = SupabaseJson.gson.fromJson("""{"pacientes":[],"citas":[]}""", DatosMedicosDto::class.java)
-            try { almacen.actualizar(); fail("Debió rechazar la respuesta anterior sin colección de diagnósticos") }
-            catch (_: ErrorOperacion) { }
-            assertEquals(2, repository.observarPorPaciente(p.id).first().size)
-            assertNotNull(PacienteRepository(almacen).observarPaciente(otro.id).first())
+            val respuestaExistente = """{"pacientes":[{"id":"pac-1","nombre":"Paciente","apellido_paterno":"Demo",
+                "apellido_materno":"Prueba","ci":"12345678","email":"pac-1@example.com","celular":"70012345",
+                "fecha_nacimiento":"2000-02-29","diagnosticos":[{"id":"d1","fecha":"2026-01-01",
+                "titulo":"Desde el servidor existente","descripcion":"Consulta","version":2}]}],"citas":[]}"""
+            api.respuesta = SupabaseJson.gson.fromJson(respuestaExistente, DatosMedicosDto::class.java)
+            almacen.actualizar()
+            assertEquals("Desde el servidor existente", repository.observarPorPaciente(p.id).first().single().titulo)
+            assertEquals(2, repository.observarPorPaciente(p.id).first().single().version)
             api.respuesta = DatosMedicosDto(listOf(p), emptyList(), listOf(d2))
             almacen.actualizar()
             assertEquals(listOf("d2"), repository.observarPorPaciente(p.id).first().map { it.id })
