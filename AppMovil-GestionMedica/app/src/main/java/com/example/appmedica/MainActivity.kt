@@ -2,6 +2,11 @@
 package com.example.appmedica
 
 import android.os.Bundle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
@@ -93,7 +98,15 @@ private fun SesionMedica(perfil: PerfilUsuario, cerrarSesion: () -> Unit) {
             SesionMedicaViewModel(context.applicationContext, perfil)
         }
         val sync by sesion.estado.collectAsStateWithLifecycle()
-        LaunchedEffect(sesion) { sesion.actualizar() }
+        val cicloDeVida = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(sesion, cicloDeVida) {
+            cicloDeVida.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (isActive) {
+                    sesion.actualizar()
+                    delay(30_000)
+                }
+            }
+        }
 
         Column(Modifier.fillMaxSize().padding(WindowInsets.statusBars.asPaddingValues())) {
             if (sync.error.isNotBlank()) {

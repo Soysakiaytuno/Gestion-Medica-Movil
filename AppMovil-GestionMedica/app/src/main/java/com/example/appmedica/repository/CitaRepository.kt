@@ -8,6 +8,7 @@ import com.example.appmedica.model.FormularioCita
 import com.example.appmedica.model.RolUsuario
 import com.example.appmedica.model.validarCita
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 
 // Las validaciones locales ayudan a la UI; el servidor comprueba los permisos y el estado.
 class CitaRepository(private val almacen: AlmacenMedico) {
@@ -34,6 +35,9 @@ class CitaRepository(private val almacen: AlmacenMedico) {
         require(estado == EstadoCita.ACEPTADA || estado == EstadoCita.RECHAZADA) { "Respuesta inválida." }
         // El pacienteId real se obtiene del perfil del servidor, nunca del cuerpo de la petición.
         almacen.ejecutar { responderCita(it, ResponderCitaPeticion(id, estado)) }
+        if (estado == EstadoCita.ACEPTADA && dao.observarPorId(id).first()?.estado == EstadoCita.RECHAZADA) {
+            throw ErrorOperacion("La cita venció y el servidor la rechazó automáticamente.")
+        }
     }
 
     suspend fun eliminar(id: String, rol: RolUsuario) {

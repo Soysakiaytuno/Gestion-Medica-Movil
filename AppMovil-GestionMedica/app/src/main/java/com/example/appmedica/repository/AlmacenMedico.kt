@@ -15,6 +15,7 @@ class AlmacenMedico(
     private val api: () -> SupabaseApi,
     private val token: suspend () -> String
 ) {
+    val reloj = RelojCitas()
     private val mutex = Mutex()
 
     suspend fun actualizar() = ejecutar { datos(it) }
@@ -50,6 +51,7 @@ class AlmacenMedico(
                 database.citaDao().insertarTodas(datos.citas.map { it.toEntity() })
                 database.diagnosticoDao().insertarTodos(diagnosticos)
             }
+            reloj.confirmar(datos.servidorAhora)
         } catch (e: CancellationException) { throw e
         } catch (e: Exception) {
             throw ErrorOperacion("No se pudieron mostrar los últimos cambios. Desliza hacia abajo para actualizar antes de repetir la acción.", e)

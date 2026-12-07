@@ -27,7 +27,8 @@ internal class DatosMedicosDeserializer : JsonDeserializer<DatosMedicosDto> {
                 }
             }
         }
-        return DatosMedicosDto(pacientes.toList(), citas.toList(), diagnosticos)
+        return DatosMedicosDto(pacientes.toList(), citas.toList(), diagnosticos,
+            objeto.get("servidor_ahora")?.takeUnless { it.isJsonNull }?.asString)
     }
 
     private data class HistorialRemoto(val id: String, val diagnosticos: List<DiagnosticoAnidado>?)
