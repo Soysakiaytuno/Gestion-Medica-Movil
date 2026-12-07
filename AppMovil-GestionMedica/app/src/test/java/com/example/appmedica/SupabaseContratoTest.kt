@@ -50,13 +50,19 @@ class SupabaseContratoTest {
             "apellido_materno":"Dos","ci":"12345678","email":"demo@example.com","celular":"70012345",
             "fecha_nacimiento":"2000-02-29"}],
             "citas":[{"id":"c","paciente_id":"p","fecha":"2030-01-01","hora":"10:00",
-            "motivo":"Control","estado":"ACEPTADA"}],"diagnosticos":[{"id":"d","paciente_id":"p","fecha":"2026-01-01",
+            "motivo":"Control","estado":"ACEPTADA"},
+            {"id":"c2","paciente_id":"p","fecha":"2030-01-02","hora":"11:00",
+            "motivo":"Seguimiento","estado":"RECHAZADA","motivo_rechazo":"Viaje programado"}],"diagnosticos":[{"id":"d","paciente_id":"p","fecha":"2026-01-01",
             "titulo":"Control","descripcion":"Consulta","version":2,"creado_en":"2026-01-01T00:00:00Z"}]}"""
         val datos = SupabaseJson.gson.fromJson(json, DatosMedicosDto::class.java)
         assertEquals("Uno", datos.pacientes.single().toEntity().apellidoPaterno)
         assertEquals("2000-02-29", datos.pacientes.single().toEntity().fechaNacimiento)
-        assertEquals("p", datos.citas.single().toEntity().pacienteId)
-        assertEquals(EstadoCita.ACEPTADA, datos.citas.single().toEntity().estado)
+        assertEquals(2, datos.citas.size)
+        assertEquals("p", datos.citas[0].toEntity().pacienteId)
+        assertEquals(EstadoCita.ACEPTADA, datos.citas[0].toEntity().estado)
+        assertNull(datos.citas[0].toEntity().motivoRechazo)
+        assertEquals(EstadoCita.RECHAZADA, datos.citas[1].toEntity().estado)
+        assertEquals("Viaje programado", datos.citas[1].toEntity().motivoRechazo)
         assertEquals("p", datos.diagnosticos.single().toEntity().pacienteId)
         assertEquals(2, datos.diagnosticos.single().toEntity().version)
     }
@@ -80,8 +86,30 @@ class SupabaseContratoTest {
     @Test fun respuestaDePacienteNoPermiteEnviarPacienteIdNiCamposDeLaCita() {
         val json = JsonParser.parseString(SupabaseJson.gson.toJson(
             ResponderCitaPeticion("c", EstadoCita.RECHAZADA))).asJsonObject
-        assertEquals(setOf("p_id", "p_estado"), json.keySet())
+        assertEquals(setOf("p_id", "p_estado", "p_motivo_rechazo"), json.keySet())
         assertEquals("RECHAZADA", json["p_estado"].asString)
+        assertTrue(json["p_motivo_rechazo"].isJsonNull)
+    }
+
+    @Test fun rechazoDePacienteEnviaMotivoRechazoSinPacienteIdNiPerfil() = runBlocking {
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            assertEquals("/functions/v1/api-medica/responder_cita", request.url.encodedPath)
+            assertEquals("Bearer token", request.header("Authorization"))
+            val buffer = Buffer()
+            request.body!!.writeTo(buffer)
+            val json = JsonParser.parseString(buffer.readUtf8()).asJsonObject
+            assertEquals(setOf("p_id", "p_estado", "p_motivo_rechazo"), json.keySet())
+            assertEquals("c1", json["p_id"].asString)
+            assertEquals("RECHAZADA", json["p_estado"].asString)
+            assertEquals("Imposible asistir", json["p_motivo_rechazo"].asString)
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                .body("""{"pacientes":[],"citas":[{"id":"c1","paciente_id":"p1","fecha":"2030-01-01","hora":"10:00","motivo":"Control","estado":"RECHAZADA","motivo_rechazo":"Imposible asistir"}]}""".toResponseBody("application/json".toMediaType())).build()
+        }.build()
+        val api = Retrofit.Builder().baseUrl("https://demo.example/").client(client)
+            .addConverterFactory(GsonConverterFactory.create(SupabaseJson.gson)).build().create(SupabaseApi::class.java)
+        val datos = api.responderCita("Bearer token", ResponderCitaPeticion("c1", EstadoCita.RECHAZADA, "Imposible asistir"))
+        assertEquals("Imposible asistir", datos.citas.single().toEntity().motivoRechazo)
     }
     @Test fun registrarDiagnosticoEnviaPacienteFechaYContenidoSinFalsificarAutor() = runBlocking {
         val client = OkHttpClient.Builder().addInterceptor { chain ->
