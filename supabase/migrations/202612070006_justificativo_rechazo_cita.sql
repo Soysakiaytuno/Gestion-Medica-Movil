@@ -13,6 +13,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
     perfil public.perfil_verificado := public.mi_perfil();
     cita public.citas;
+    v_motivo text;
 begin
     if perfil.rol is distinct from 'PACIENTE' then
         raise insufficient_privilege using message = 'Solo el paciente puede responder';
@@ -35,11 +36,12 @@ begin
         set estado = 'RECHAZADA', motivo_rechazo = null
         where id = p_id;
     elsif p_estado = 'RECHAZADA' then
-        if length(trim(coalesce(p_motivo_rechazo, ''))) = 0 then
+        v_motivo := btrim(coalesce(p_motivo_rechazo, ''), E' \t\n\r');
+        if length(v_motivo) = 0 then
             raise invalid_parameter_value using message = 'Ingresa un justificativo para rechazar la cita';
         end if;
         update public.citas
-        set estado = 'RECHAZADA', motivo_rechazo = trim(p_motivo_rechazo)
+        set estado = 'RECHAZADA', motivo_rechazo = v_motivo
         where id = p_id;
     else
         update public.citas
