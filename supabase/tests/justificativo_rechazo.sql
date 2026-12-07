@@ -39,6 +39,11 @@ begin
         raise exception 'FALLO: permitió rechazo con justificativo solo de espacios';
     exception when invalid_parameter_value then null; end;
 
+    begin
+        perform public.api_medica('responder_cita', paciente, E'{"p_id":"__justif_rechazar","p_estado":"RECHAZADA","p_motivo_rechazo":"\\n\\t "}');
+        raise exception 'FALLO: permitió rechazo con justificativo solo de saltos y tabulaciones';
+    exception when invalid_parameter_value then null; end;
+
     if (select estado from public.citas where id = '__justif_rechazar') <> 'PENDIENTE'
         or (select motivo_rechazo from public.citas where id = '__justif_rechazar') is not null then
         raise exception 'FALLO: los intentos inválidos modificaron la cita';
