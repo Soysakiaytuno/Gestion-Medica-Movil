@@ -15,8 +15,6 @@ class PacienteRepository(private val almacen: AlmacenMedico) {
     fun observarPaciente(id: String) = dao.observarPorId(id).map { it?.toDominio() }
 
     suspend fun registrar(paciente: Paciente): ResultadoRegistroPaciente {
-        // Estas consultas dan respuesta inmediata; las restricciones únicas del servidor
-        // vuelven a comprobar los duplicados entre dispositivos.
         if (dao.existeCi(paciente.ci)) return ResultadoRegistroPaciente.CI_DUPLICADO
         if (dao.existeEmail(paciente.email)) return ResultadoRegistroPaciente.EMAIL_DUPLICADO
         guardar(paciente)
@@ -26,12 +24,10 @@ class PacienteRepository(private val almacen: AlmacenMedico) {
     private suspend fun guardar(paciente: Paciente) {
         almacen.ejecutar { guardarPaciente(it, GuardarPacientePeticion(paciente.toDto())) }
     }
-
-
 }
 
-private fun PacienteEntity.toDominio() = Paciente(id, nombre, apellidoPaterno, apellidoMaterno,
-    ci, email, celular, diagnosticos, LocalDate.parse(fechaNacimiento))
+internal fun PacienteEntity.toDominio() = Paciente(id, nombre, apellidoPaterno, apellidoMaterno,
+    ci, email, celular, LocalDate.parse(fechaNacimiento))
 
 private fun Paciente.toDto() = PacienteDto(id, nombre, apellidoPaterno, apellidoMaterno, ci,
-    email, celular, diagnosticos, fechaNacimiento.toString())
+    email, celular, fechaNacimiento.toString())

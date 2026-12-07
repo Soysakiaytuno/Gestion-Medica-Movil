@@ -62,7 +62,7 @@ class PerfilScreenTest {
     @Test
     fun pacienteConservaSuFichaYNoRecibeDatosProfesionales() {
         val ficha = Paciente(nombre = "Ana", apellidoPaterno = "Ríos", apellidoMaterno = "",
-            ci = "1234567", email = "ana@example.org", celular = "70000000", diagnosticos = emptyList(),
+            ci = "1234567", email = "ana@example.org", celular = "70000000",
             fechaNacimiento = LocalDate.of(1995, 6, 10))
         val perfil = medico.copy(rol = RolUsuario.PACIENTE, nombre = ficha.nombre,
             correo = ficha.email, pacienteId = ficha.id)

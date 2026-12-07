@@ -23,6 +23,8 @@ import com.example.appmedica.navigation.AppNavigation
 import com.example.appmedica.repository.AlmacenMedico
 import com.example.appmedica.repository.CitaRepository
 import com.example.appmedica.repository.PacienteRepository
+import com.example.appmedica.repository.HistorialRepository
+import com.example.appmedica.repository.DiagnosticoRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,15 +49,17 @@ class InicioMedicoTest {
         runBlocking { almacen.actualizar() }
         val pacientes = PacienteRepository(almacen)
         val citas = CitaRepository(almacen)
+        val historial = HistorialRepository(db)
+        val diagnosticos = DiagnosticoRepository(almacen)
         val perfil = PerfilUsuario("medico", "Dra. Ruiz", "demo@example.org", RolUsuario.MEDICO, true)
         compose.setContent {
             MaterialTheme {
                 if (compacto) {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.8f)) {
-                        Box(Modifier.size(280.dp, 420.dp)) { AppNavigation(pacientes, citas, perfil) }
+                        Box(Modifier.size(280.dp, 420.dp)) { AppNavigation(pacientes, citas, perfil, historial, diagnosticos) }
                     }
                 } else {
-                    AppNavigation(pacientes, citas, perfil)
+                    AppNavigation(pacientes, citas, perfil, historial, diagnosticos)
                 }
             }
         }

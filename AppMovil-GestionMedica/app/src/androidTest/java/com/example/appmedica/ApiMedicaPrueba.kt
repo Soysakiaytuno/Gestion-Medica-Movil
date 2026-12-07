@@ -2,7 +2,6 @@ package com.example.appmedica
 
 import com.example.appmedica.data.remote.*
 
-/** Respuestas controladas para probar el cliente; no sustituye pruebas de RLS en Supabase. */
 class ApiMedicaPrueba : SupabaseApi {
     var respuesta = DatosMedicosDto(emptyList(), emptyList())
     var fallo: Exception? = null
@@ -16,6 +15,16 @@ class ApiMedicaPrueba : SupabaseApi {
         return respuesta
     }
     override suspend fun datos(token: String, body: Map<String, String>) = responder(token)
+    var alEditarDiagnostico: ((EditarDiagnosticoPeticion) -> DatosMedicosDto)? = null
+    override suspend fun editarDiagnostico(token: String, body: EditarDiagnosticoPeticion): DatosMedicosDto {
+        alEditarDiagnostico?.let { respuesta = it(body) }
+        return responder(token, body)
+    }
+    var alGuardarDiagnostico: ((GuardarDiagnosticoPeticion) -> DatosMedicosDto)? = null
+    override suspend fun guardarDiagnostico(token: String, body: GuardarDiagnosticoPeticion): DatosMedicosDto {
+        alGuardarDiagnostico?.let { respuesta = it(body) }
+        return responder(token, body)
+    }
     override suspend fun guardarPaciente(token: String, body: GuardarPacientePeticion): DatosMedicosDto {
         alGuardarPaciente?.let { respuesta = it(body) }
         return responder(token, body)
@@ -23,9 +32,11 @@ class ApiMedicaPrueba : SupabaseApi {
     override suspend fun guardarCita(token: String, body: GuardarCitaPeticion) = responder(token, body)
     override suspend fun responderCita(token: String, body: ResponderCitaPeticion) = responder(token, body)
     override suspend fun eliminarCita(token: String, body: EliminarPeticion) = responder(token, body)
-    override suspend fun vincularCuenta(token: String, body: Map<String, String>): CuentaPacienteDto =
-        error("Esta API de prueba solo simula operaciones de pacientes y citas.")
+    override suspend fun vincularCuenta(token: String, body: Map<String, String>): CuentaPacienteDto {
+        responder(token, body)
+        error("Vinculación de cuenta no configurada en esta prueba.")
+    }
 }
 
 fun pacienteRemoto(id: String = "pac-1", ci: String = "12345678") = PacienteDto(
-    id, "Paciente", "Demo", "Prueba", ci, "$id@example.com", "70012345", emptyList(), "2000-02-29")
+    id, "Paciente", "Demo", "Prueba", ci, "$id@example.com", "70012345", "2000-02-29")
