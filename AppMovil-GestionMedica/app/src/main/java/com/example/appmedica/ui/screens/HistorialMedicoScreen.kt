@@ -10,6 +10,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,56 +56,92 @@ fun HistorialMedicoScreen(
                     style = MaterialTheme.typography.bodyLarge)
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .consumeWindowInsets(padding),
+                contentAlignment = Alignment.TopCenter
             ) {
-                item { SeccionVistaPreviaPaciente(paciente, diagnosticos.size) }
-                if (onAgregarDiagnostico != null) {
-                    item {
-                        Button(
-                            onClick = onAgregarDiagnostico,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = AzulOscuro, contentColor = FondoBlanco)
-                        ) {
-                            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Registrar diagnóstico", fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-                item {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Historial de atenciones", color = AzulPrincipal,
-                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text("Más recientes primero", color = AzulMedio, style = MaterialTheme.typography.bodySmall)
-                        }
-                        Surface(color = AzulClaro, shape = RoundedCornerShape(12.dp)) {
-                            Text(diagnosticos.size.toString(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                                color = AzulOscuro, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-                if (diagnosticos.isEmpty()) {
-                    item {
-                        Surface(color = FondoTarjetaDiagnostico.copy(alpha = .45f), shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("Un historial por comenzar", color = AzulPrincipal,
-                                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                Text("Este paciente aún no tiene diagnósticos registrados.", color = AzulOscuro,
-                                    style = MaterialTheme.typography.bodyMedium)
+                LazyColumn(
+                    modifier = Modifier
+                        .widthIn(max = 720.dp)
+                        .fillMaxSize(),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    item { SeccionVistaPreviaPaciente(paciente, diagnosticos.size) }
+                    if (onAgregarDiagnostico != null) {
+                        item {
+                            Button(
+                                onClick = onAgregarDiagnostico,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 52.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = AzulOscuro, contentColor = FondoBlanco)
+                            ) {
+                                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Registrar diagnóstico", fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
-                } else {
-                    items(diagnosticos, key = { it.id }) { diagnostico ->
-                        ItemDiagnosticoCard(diagnostico,
-                            onEditar = onEditarDiagnostico?.let { { it(diagnostico) } })
+                    item {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    "Historial de atenciones",
+                                    color = AzulPrincipal,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text("Más recientes primero", color = AzulMedio, style = MaterialTheme.typography.bodySmall)
+                            }
+                            Surface(color = AzulClaro, shape = RoundedCornerShape(12.dp)) {
+                                Text(
+                                    diagnosticos.size.toString(),
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                    color = AzulOscuro,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                    if (diagnosticos.isEmpty()) {
+                        item {
+                            Surface(
+                                color = FondoTarjetaDiagnostico.copy(alpha = .45f),
+                                shape = RoundedCornerShape(20.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(
+                                        "Un historial por comenzar",
+                                        color = AzulPrincipal,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        "Este paciente aún no tiene diagnósticos registrados.",
+                                        color = AzulOscuro,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        items(diagnosticos, key = { it.id }) { diagnostico ->
+                            ItemDiagnosticoCard(
+                                diagnostico,
+                                onEditar = onEditarDiagnostico?.let { { it(diagnostico) } }
+                            )
+                        }
                     }
                 }
             }
@@ -112,61 +151,229 @@ fun HistorialMedicoScreen(
 
 @Composable
 fun TopBarHistorial(onVolver: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().background(FondoEncabezadoHistorial).statusBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    Surface(
+        color = FondoEncabezadoHistorial,
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        BotonVolver(onClick = onVolver)
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("Historial médico", color = FondoBlanco,
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("Registro de atenciones", color = AzulPildora, style = MaterialTheme.typography.bodySmall)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding(),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    modifier = Modifier
+                        .widthIn(max = 720.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    BotonVolver(onClick = onVolver)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Historial médico",
+                            modifier = Modifier.semantics { heading() },
+                            color = FondoBlanco,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Registro de atenciones",
+                            color = AzulPildora,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+            HorizontalDivider(color = AzulOscuro.copy(alpha = 0.7f), thickness = 1.dp)
         }
     }
 }
 
 @Composable
 fun SeccionVistaPreviaPaciente(paciente: Paciente, totalConsultas: Int) {
-    Surface(color = FondoEncabezadoHistorial, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Surface(color = AzulOscuro, shape = CircleShape, modifier = Modifier.size(52.dp)) {
+    Surface(
+        color = AzulPrincipal,
+        shape = RoundedCornerShape(24.dp),
+        shadowElevation = 4.dp,
+        border = BorderStroke(1.dp, AzulPildora.copy(alpha = 0.28f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Surface(
+                    color = AzulOscuro,
+                    shape = CircleShape,
+                    border = BorderStroke(1.5.dp, AzulPildora.copy(alpha = 0.55f)),
+                    modifier = Modifier.size(56.dp)
+                ) {
                     Box(contentAlignment = Alignment.Center) {
                         val iniciales = "${paciente.nombre.firstOrNull() ?: ""}${paciente.apellidoPaterno.firstOrNull() ?: ""}".uppercase()
-                        Text(iniciales.ifEmpty { "P" }, color = FondoBlanco,
-                            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = iniciales.ifEmpty { "P" },
+                            color = FondoBlanco,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("PACIENTE", color = AzulPildora, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
-                    Text(listOf(paciente.nombre, paciente.apellidoPaterno, paciente.apellidoMaterno)
-                        .filter { it.isNotBlank() }.joinToString(" "), color = FondoBlanco,
-                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("CI: ${paciente.ci}", color = AzulClaro, style = MaterialTheme.typography.bodyMedium)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "PACIENTE",
+                        color = AzulPildora,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.2.sp
+                    )
+                    Text(
+                        text = listOf(paciente.nombre, paciente.apellidoPaterno, paciente.apellidoMaterno)
+                            .filter { it.isNotBlank() }
+                            .joinToString(" "),
+                        color = FondoBlanco,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 26.sp
+                    )
+                    Surface(
+                        color = AzulOscuro,
+                        shape = RoundedCornerShape(50.dp),
+                        border = BorderStroke(1.dp, AzulPildora.copy(alpha = 0.35f))
+                    ) {
+                        Text(
+                            text = "CI: ${paciente.ci}",
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            color = AzulClaro,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
-            HorizontalDivider(color = AzulMedio.copy(alpha = .45f))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Nacimiento", color = AzulPildora, style = MaterialTheme.typography.labelMedium)
-                    Text(fechaHistorial(paciente.fechaNacimiento.toString()), color = FondoBlanco,
-                        style = MaterialTheme.typography.bodyMedium)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    color = AzulOscuro.copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, AzulPildora.copy(alpha = 0.22f)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "Nacimiento",
+                            color = AzulPildora,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = fechaHistorial(paciente.fechaNacimiento.toString()),
+                            color = FondoBlanco,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Edad", color = AzulPildora, style = MaterialTheme.typography.labelMedium)
-                    Text("${calcularEdad(paciente.fechaNacimiento)} años", color = FondoBlanco,
-                        style = MaterialTheme.typography.bodyMedium)
+                Surface(
+                    color = AzulOscuro.copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, AzulPildora.copy(alpha = 0.22f)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "Edad",
+                            color = AzulPildora,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = "${calcularEdad(paciente.fechaNacimiento)} años",
+                            color = FondoBlanco,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Email: ${paciente.email}", color = AzulClaro, style = MaterialTheme.typography.bodyMedium)
-                Text("Celular: ${paciente.celular}", color = AzulClaro, style = MaterialTheme.typography.bodyMedium)
+
+            Surface(
+                color = AzulPildora.copy(alpha = 0.14f),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, AzulPildora.copy(alpha = 0.24f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Email,
+                            contentDescription = null,
+                            tint = AzulClaro,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Email: ${paciente.email}",
+                            color = FondoBlanco,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    HorizontalDivider(color = AzulPildora.copy(alpha = 0.18f))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Phone,
+                            contentDescription = null,
+                            tint = AzulClaro,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Celular: ${paciente.celular}",
+                            color = FondoBlanco,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
             }
-            Surface(color = AzulOscuro, shape = RoundedCornerShape(10.dp)) {
-                Text("Diagnósticos registrados: $totalConsultas", modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                    color = FondoBlanco, style = MaterialTheme.typography.labelMedium)
+
+            Surface(
+                color = AzulClaro,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Diagnósticos registrados: $totalConsultas",
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    color = AzulPrincipal,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
