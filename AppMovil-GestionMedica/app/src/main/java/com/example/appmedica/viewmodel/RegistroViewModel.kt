@@ -102,8 +102,7 @@ class RegistroViewModel(private val repository: PacienteRepository) : ViewModel(
             ci = ci.trim(),
             fechaNacimiento = requireNotNull(parsearFecha(fechaNacimiento)),
             email = email.trim(),
-            celular = celular.trim(),
-            diagnosticos = emptyList()
+            celular = celular.trim()
         )
     }
 

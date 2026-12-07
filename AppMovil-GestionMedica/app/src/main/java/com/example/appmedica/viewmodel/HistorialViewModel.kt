@@ -3,13 +3,12 @@ package com.example.appmedica.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.appmedica.model.Diagnostico
-import com.example.appmedica.data.remote.EditarDiagnosticoPeticion
-import com.example.appmedica.model.Paciente
-import com.example.appmedica.repository.PacienteRepository
+import com.example.appmedica.repository.HistorialRepository
+import com.example.appmedica.repository.DiagnosticoRepository
+import com.example.appmedica.model.HistorialPaciente
 import com.example.appmedica.model.FormularioDiagnostico
 import com.example.appmedica.model.ErroresDiagnostico
 import com.example.appmedica.model.validarDiagnostico
-import com.example.appmedica.data.remote.GuardarDiagnosticoPeticion
 import com.example.appmedica.repository.ErrorOperacion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -21,7 +20,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 
-class HistorialViewModel(private val repository: PacienteRepository, private val pacienteId: String?,
+class HistorialViewModel(historialRepository: HistorialRepository,
+    private val diagnosticosRepository: DiagnosticoRepository, private val pacienteId: String?,
     private val esMedico: Boolean = false) : ViewModel() {
     private val mutableRegistro = MutableStateFlow(RegistroDiagnosticoEstado())
     val registro = mutableRegistro.asStateFlow()
@@ -31,7 +31,7 @@ class HistorialViewModel(private val repository: PacienteRepository, private val
     }
     fun abrirEdicion(diagnostico: Diagnostico) {
         if (!esMedico || registro.value.guardando) return
-        val actual = paciente.value?.diagnosticos?.find { it.id == diagnostico.id } ?: return
+        val actual = historial.value?.diagnosticos?.find { it.id == diagnostico.id } ?: return
         mutableRegistro.value = RegistroDiagnosticoEstado(abierto = true, editando = true,
             versionOriginal = actual.version,
             formulario = FormularioDiagnostico(actual.id, actual.fecha, actual.titulo, actual.descripcion))
@@ -43,7 +43,7 @@ class HistorialViewModel(private val repository: PacienteRepository, private val
         if (registro.value.guardando) return
         mutableRegistro.update {
             val formulario = cambio(it.formulario)
-            val ficha = paciente.value
+            val ficha = historial.value?.paciente
             val errores = if (it.errores.hayErrores && ficha != null)
                 validarDiagnostico(formulario, ficha.fechaNacimiento) else ErroresDiagnostico()
             it.copy(formulario = formulario, errores = errores, mensajeError = "")
@@ -51,7 +51,7 @@ class HistorialViewModel(private val repository: PacienteRepository, private val
     }
     fun guardarDiagnostico() {
         val actual = registro.value
-        val ficha = paciente.value ?: return
+        val ficha = historial.value?.paciente ?: return
         if (!esMedico || !actual.abierto || actual.guardando || pacienteId == null) return
         val errores = validarDiagnostico(actual.formulario, ficha.fechaNacimiento)
         mutableRegistro.update { it.copy(errores = errores, mensajeError = "") }
@@ -60,12 +60,12 @@ class HistorialViewModel(private val repository: PacienteRepository, private val
         viewModelScope.launch {
             try {
                 val f = actual.formulario
+                val diagnostico = Diagnostico(f.id, f.fecha.trim(), f.titulo.trim(),
+                    f.descripcion.trim(), actual.versionOriginal)
                 if (actual.editando) {
-                    repository.editarDiagnostico(EditarDiagnosticoPeticion(f.id, pacienteId,
-                        f.fecha.trim(), f.titulo.trim(), f.descripcion.trim(), actual.versionOriginal))
+                    diagnosticosRepository.editar(pacienteId, diagnostico)
                 } else {
-                    repository.registrarDiagnostico(GuardarDiagnosticoPeticion(f.id, pacienteId,
-                        f.fecha.trim(), f.titulo.trim(), f.descripcion.trim()))
+                    diagnosticosRepository.registrar(pacienteId, diagnostico)
                 }
                 mutableRegistro.value = RegistroDiagnosticoEstado()
             } catch (e: CancellationException) { throw e
@@ -76,7 +76,7 @@ class HistorialViewModel(private val repository: PacienteRepository, private val
         }
     }
 
-    val paciente: StateFlow<Paciente?> = (pacienteId?.let(repository::observarPaciente) ?: flowOf(null))
+    val historial: StateFlow<HistorialPaciente?> = (pacienteId?.let(historialRepository::observarPorPaciente) ?: flowOf(null))
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 

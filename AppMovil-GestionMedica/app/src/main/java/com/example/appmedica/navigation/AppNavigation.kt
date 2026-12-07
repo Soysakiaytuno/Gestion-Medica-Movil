@@ -27,6 +27,8 @@ import com.example.appmedica.data.remote.RetrofitClient
 import com.example.appmedica.model.PerfilUsuario
 import com.example.appmedica.model.RolUsuario
 import com.example.appmedica.repository.CatalogoMedicamentosRepository
+import com.example.appmedica.repository.HistorialRepository
+import com.example.appmedica.repository.DiagnosticoRepository
 import com.example.appmedica.repository.PacienteRepository
 import com.example.appmedica.ui.components.ContenidoActualizable
 import com.example.appmedica.viewmodel.CatalogoMedicamentosEstado
@@ -63,6 +65,7 @@ private const val CATALOGO_MEDICAMENTOS = "catalogo_medicamentos"
 
 @Composable
 fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepository, perfil: PerfilUsuario,
+    historialRepository: HistorialRepository, diagnosticosRepository: DiagnosticoRepository,
     actualizando: Boolean = false, onActualizar: () -> Unit = {}, cerrarSesion: () -> Unit = {}) {
     val navController = rememberNavController()
     val esPaciente = perfil.rol == RolUsuario.PACIENTE
@@ -107,7 +110,9 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                 val paciente by remember(pacienteId) {
                     pacienteId?.let(repository::observarPaciente) ?: flowOf(null)
                 }.collectAsStateWithLifecycle(initialValue = null)
-                val diagnosticos = paciente?.diagnosticos.orEmpty()
+                val diagnosticos by remember(pacienteId) {
+                    pacienteId?.let(diagnosticosRepository::observarPorPaciente) ?: flowOf(emptyList())
+                }.collectAsStateWithLifecycle(initialValue = emptyList())
                 val nombreSaludo = paciente?.nombre?.trim()?.takeIf { it.isNotBlank() }
                     ?: perfil.nombre.trim().ifBlank { "Paciente" }
 
@@ -200,8 +205,9 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
         }
         composable("perfil") {
             // Pantalla → ViewModel → Repository → DAO → Room (médico: pacienteId null, sin ficha)
-            val datosPaciente: HistorialViewModel = viewModel { HistorialViewModel(repository, perfil.pacienteId) }
-            val paciente by datosPaciente.paciente.collectAsStateWithLifecycle()
+            val paciente by remember(perfil.pacienteId) {
+                perfil.pacienteId?.let(repository::observarPaciente) ?: flowOf(null)
+            }.collectAsStateWithLifecycle(initialValue = null)
             PerfilScreen(
                 perfil = perfil,
                 paciente = paciente,
@@ -308,12 +314,13 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                 val historial: HistorialViewModel = viewModel(
                     key = "historial-${perfil.uid}-${solicitado.orEmpty()}"
                 ) {
-                    HistorialViewModel(repository, solicitado, esMedico)
+                    HistorialViewModel(historialRepository, diagnosticosRepository, solicitado, esMedico)
                 }
-                val paciente by historial.paciente.collectAsStateWithLifecycle()
+                val datosHistorial by historial.historial.collectAsStateWithLifecycle()
                 val registroDiagnostico by historial.registro.collectAsStateWithLifecycle()
                 ContenidoActualizable(actualizando, onActualizar) {
-                    HistorialMedicoScreen(paciente = paciente, onVolver = volver,
+                    HistorialMedicoScreen(paciente = datosHistorial?.paciente, onVolver = volver,
+                        diagnosticos = datosHistorial?.diagnosticos.orEmpty(),
                         onAgregarDiagnostico = if (esMedico) historial::abrirRegistro else null,
                         onEditarDiagnostico = if (esMedico) historial::abrirEdicion else null)
                 }

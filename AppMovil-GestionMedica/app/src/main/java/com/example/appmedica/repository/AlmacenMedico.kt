@@ -41,11 +41,16 @@ class AlmacenMedico(
             throw ErrorOperacion("No se pudo completar la acción. Inténtalo más tarde; si el problema continúa, contacta al responsable.", e)
         }
         try {
+            // Un servidor con el contrato anterior no debe borrar el historial local.
+            val diagnosticos = requireNotNull(datos.diagnosticos) { "Falta la colección de diagnósticos" }
+                .map { it.toEntity() }
             database.withTransaction {
+                database.diagnosticoDao().vaciar()
                 database.citaDao().vaciar()
                 database.pacienteDao().vaciar()
                 database.pacienteDao().insertarTodos(datos.pacientes.map { it.toEntity() })
                 database.citaDao().insertarTodas(datos.citas.map { it.toEntity() })
+                database.diagnosticoDao().insertarTodos(diagnosticos)
             }
         } catch (e: CancellationException) { throw e
         } catch (e: Exception) {

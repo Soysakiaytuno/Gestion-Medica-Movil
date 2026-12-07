@@ -40,4 +40,4 @@ class ApiMedicaPrueba : SupabaseApi {
 }
 
 fun pacienteRemoto(id: String = "pac-1", ci: String = "12345678") = PacienteDto(
-    id, "Paciente", "Demo", "Prueba", ci, "$id@example.com", "70012345", emptyList(), "2000-02-29")
+    id, "Paciente", "Demo", "Prueba", ci, "$id@example.com", "70012345", "2000-02-29")

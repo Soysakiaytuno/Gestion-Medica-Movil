@@ -32,13 +32,14 @@ class FlujoPacientesTest {
     private lateinit var registro: RegistroViewModel
     private lateinit var pacientes: PacienteRepository
     private lateinit var citas: CitaRepository
+    private lateinit var almacen: AlmacenMedico
 
     @Before fun preparar() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         val api = ApiMedicaPrueba()
         api.alGuardarPaciente = { peticion -> DatosMedicosDto(listOf(peticion.p_paciente), emptyList()) }
-        val almacen = AlmacenMedico(db, { api }, { "token" })
+        almacen = AlmacenMedico(db, { api }, { "token" })
         runBlocking { almacen.actualizar() }
         pacientes = PacienteRepository(almacen)
         citas = CitaRepository(almacen)
@@ -60,7 +61,7 @@ class FlujoPacientesTest {
                 var registrado by remember { mutableStateOf(false) }
                 val estado by registro.estado.collectAsStateWithLifecycle()
                 if (registrado) {
-                    AppNavigation(pacientes, citas, perfil)
+                    AppNavigation(pacientes, citas, perfil, HistorialRepository(db), DiagnosticoRepository(almacen))
                 } else {
                     RegistrarPacienteScreen(estado.formulario, estado.mensajeError, estado.guardando,
                         registro::actualizarFormulario, { registro.guardar { registrado = true } }, {},

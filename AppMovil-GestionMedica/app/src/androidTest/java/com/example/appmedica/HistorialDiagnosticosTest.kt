@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.appmedica.data.local.AppDatabase
+import com.example.appmedica.data.remote.DiagnosticoDto
 import com.example.appmedica.data.remote.DatosMedicosDto
 import com.example.appmedica.model.Diagnostico
 import com.example.appmedica.repository.*
@@ -31,37 +32,39 @@ class HistorialDiagnosticosTest {
         var viewModel: HistorialViewModel? = null
         try {
             val api = ApiMedicaPrueba()
-            var ficha = pacienteRemoto()
+            val ficha = pacienteRemoto()
+            var diagnosticos = emptyList<DiagnosticoDto>()
             api.respuesta = DatosMedicosDto(listOf(ficha), emptyList())
             api.alGuardarDiagnostico = { peticion ->
-                ficha = ficha.copy(diagnosticos = (ficha.diagnosticos + Diagnostico(peticion.p_id,
-                    peticion.p_fecha, peticion.p_titulo, peticion.p_descripcion)).sortedByDescending { it.fecha })
-                DatosMedicosDto(listOf(ficha), emptyList())
+                diagnosticos = diagnosticos + DiagnosticoDto(peticion.p_id, peticion.p_paciente_id,
+                    peticion.p_fecha, peticion.p_titulo, peticion.p_descripcion, 1, "2026-12-07T00:00:00Z")
+                DatosMedicosDto(listOf(ficha), emptyList(), diagnosticos)
             }
             api.alEditarDiagnostico = { peticion ->
-                ficha = ficha.copy(diagnosticos = ficha.diagnosticos.map {
+                diagnosticos = diagnosticos.map {
                     if (it.id == peticion.p_id) {
                         assertEquals(it.version, peticion.p_version)
                         it.copy(fecha = peticion.p_fecha, titulo = peticion.p_titulo,
                             descripcion = peticion.p_descripcion, version = it.version + 1)
                     } else it
-                }.sortedByDescending { it.fecha })
-                DatosMedicosDto(listOf(ficha), emptyList())
+                }
+                DatosMedicosDto(listOf(ficha), emptyList(), diagnosticos)
             }
             val almacen = AlmacenMedico(db, { api }, { "token" })
             runBlocking { almacen.actualizar() }
-            val vm = HistorialViewModel(PacienteRepository(almacen), ficha.id, esMedico = true)
+            val vm = HistorialViewModel(HistorialRepository(db), DiagnosticoRepository(almacen), ficha.id, esMedico = true)
             viewModel = vm
             compose.setContent {
                 MaterialTheme {
-                    val paciente by vm.paciente.collectAsStateWithLifecycle()
+                    val historial by vm.historial.collectAsStateWithLifecycle()
                     val registro by vm.registro.collectAsStateWithLifecycle()
-                    HistorialMedicoScreen(paciente, {}, vm::abrirRegistro, vm::abrirEdicion)
+                    HistorialMedicoScreen(historial?.paciente, {}, vm::abrirRegistro, vm::abrirEdicion,
+                        diagnosticos = historial?.diagnosticos.orEmpty())
                     if (registro.abierto) RegistrarDiagnosticoDialog(registro, vm::actualizarFormulario,
                         vm::guardarDiagnostico, vm::cerrarRegistro)
                 }
             }
-            compose.waitUntil(10000) { vm.paciente.value != null }
+            compose.waitUntil(10000) { vm.historial.value != null }
             for ((fecha, titulo) in listOf("2026-01-01" to "Visita inicial", "2026-02-01" to "Seguimiento")) {
                 compose.onNodeWithText("Registrar diagnóstico").performScrollTo().performClick()
                 capturarSiSeSolicita("diagnostico-formulario")
@@ -74,8 +77,8 @@ class HistorialDiagnosticosTest {
                 compose.onNodeWithText(titulo).assertExists()
             }
             runBlocking { almacen.actualizar() }
-            compose.waitUntil(10000) { vm.paciente.value?.diagnosticos?.size == 2 }
-            assertEquals(listOf("Seguimiento", "Visita inicial"), vm.paciente.value!!.diagnosticos.map { it.titulo })
+            compose.waitUntil(10000) { vm.historial.value?.diagnosticos?.size == 2 }
+            assertEquals(listOf("Seguimiento", "Visita inicial"), vm.historial.value!!.diagnosticos.map { it.titulo })
             compose.onNodeWithText("CI: ${ficha.ci}").performScrollTo()
             capturarSiSeSolicita("historial-medico")
             compose.onNodeWithText("Seguimiento").performScrollTo()
@@ -87,11 +90,11 @@ class HistorialDiagnosticosTest {
             compose.onNodeWithText("Guardar cambios").performClick()
             compose.waitUntil(10000) { !vm.registro.value.abierto }
             runBlocking { almacen.actualizar() }
-            compose.waitUntil(10000) { vm.paciente.value?.diagnosticos?.firstOrNull()?.version == 2 }
-            assertEquals(2, vm.paciente.value!!.diagnosticos.size)
-            assertEquals("Seguimiento corregido", vm.paciente.value!!.diagnosticos.first().titulo)
-            assertEquals("Evaluación corregida", vm.paciente.value!!.diagnosticos.first().descripcion)
-            assertEquals("Visita inicial", vm.paciente.value!!.diagnosticos.last().titulo)
+            compose.waitUntil(10000) { vm.historial.value?.diagnosticos?.firstOrNull()?.version == 2 }
+            assertEquals(2, vm.historial.value!!.diagnosticos.size)
+            assertEquals("Seguimiento corregido", vm.historial.value!!.diagnosticos.first().titulo)
+            assertEquals("Evaluación corregida", vm.historial.value!!.diagnosticos.first().descripcion)
+            assertEquals("Visita inicial", vm.historial.value!!.diagnosticos.last().titulo)
         } finally {
             runBlocking { viewModel?.viewModelScope?.coroutineContext?.get(Job)?.cancelAndJoin() }
             db.close()
@@ -103,12 +106,12 @@ class HistorialDiagnosticosTest {
         var viewModel: HistorialViewModel? = null
         try {
             val api = ApiMedicaPrueba()
-            val vm = HistorialViewModel(PacienteRepository(AlmacenMedico(db, { api }, { "token" })), "p")
+            val vm = HistorialViewModel(HistorialRepository(db), DiagnosticoRepository(AlmacenMedico(db, { api }, { "token" })), "p")
             val diagnostico = Diagnostico(fecha = "2026-01-01", titulo = "Control", descripcion = "Consulta")
             val ficha = com.example.appmedica.model.Paciente("p", "Ana", "López", "", "12345678",
-                "ana@example.com", "70000000", listOf(diagnostico), java.time.LocalDate.of(2000, 1, 1))
+                "ana@example.com", "70000000", java.time.LocalDate.of(2000, 1, 1))
             viewModel = vm
-            compose.setContent { MaterialTheme { HistorialMedicoScreen(ficha, {}) } }
+            compose.setContent { MaterialTheme { HistorialMedicoScreen(ficha, {}, diagnosticos = listOf(diagnostico)) } }
             compose.onNodeWithText("Control").assertExists()
             compose.onNodeWithText("Editar diagnóstico").assertDoesNotExist()
             compose.onNodeWithText("Registrar diagnóstico").assertDoesNotExist()

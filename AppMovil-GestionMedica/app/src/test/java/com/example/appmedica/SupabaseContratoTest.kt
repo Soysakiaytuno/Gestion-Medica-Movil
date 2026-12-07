@@ -28,7 +28,7 @@ class SupabaseContratoTest {
             assertFalse(body.has("rol"))
             assertFalse(body.has("p_perfil"))
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("OK")
-                .body("""{"pacientes":[],"citas":[]}""".toResponseBody("application/json".toMediaType())).build()
+                .body("""{"pacientes":[],"citas":[],"diagnosticos":[]}""".toResponseBody("application/json".toMediaType())).build()
         }.build()
         val api = Retrofit.Builder().baseUrl("https://demo.example/").client(client)
             .addConverterFactory(GsonConverterFactory.create(SupabaseJson.gson)).build().create(SupabaseApi::class.java)
@@ -48,14 +48,17 @@ class SupabaseContratoTest {
     @Test fun respuestaSeMapeaAEntidadesConFechaYHoraDelServidor() {
         val json = """{"pacientes":[{"id":"p","nombre":"Demo","apellido_paterno":"Uno",
             "apellido_materno":"Dos","ci":"12345678","email":"demo@example.com","celular":"70012345",
-            "diagnosticos":[],"fecha_nacimiento":"2000-02-29"}],
+            "fecha_nacimiento":"2000-02-29"}],
             "citas":[{"id":"c","paciente_id":"p","fecha":"2030-01-01","hora":"10:00",
-            "motivo":"Control","estado":"ACEPTADA"}]}"""
+            "motivo":"Control","estado":"ACEPTADA"}],"diagnosticos":[{"id":"d","paciente_id":"p","fecha":"2026-01-01",
+            "titulo":"Control","descripcion":"Consulta","version":2,"creado_en":"2026-01-01T00:00:00Z"}]}"""
         val datos = SupabaseJson.gson.fromJson(json, DatosMedicosDto::class.java)
         assertEquals("Uno", datos.pacientes.single().toEntity().apellidoPaterno)
         assertEquals("2000-02-29", datos.pacientes.single().toEntity().fechaNacimiento)
         assertEquals("p", datos.citas.single().toEntity().pacienteId)
         assertEquals(EstadoCita.ACEPTADA, datos.citas.single().toEntity().estado)
+        assertEquals("p", datos.diagnosticos.single().toEntity().pacienteId)
+        assertEquals(2, datos.diagnosticos.single().toEntity().version)
     }
 
     @Test fun vincularCuentaLlamaALaFuncionYMapeaLaFichaDelPaciente() = runBlocking {
@@ -91,7 +94,7 @@ class SupabaseContratoTest {
             assertEquals(setOf("p_id", "p_paciente_id", "p_fecha", "p_titulo", "p_descripcion"), json.keySet())
             assertEquals("pac-1", json["p_paciente_id"].asString)
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("OK")
-                .body("""{"pacientes":[],"citas":[]}""".toResponseBody("application/json".toMediaType())).build()
+                .body("""{"pacientes":[],"citas":[],"diagnosticos":[]}""".toResponseBody("application/json".toMediaType())).build()
         }.build()
         val api = Retrofit.Builder().baseUrl("https://demo.example/").client(client)
             .addConverterFactory(GsonConverterFactory.create(SupabaseJson.gson)).build().create(SupabaseApi::class.java)
@@ -109,7 +112,7 @@ class SupabaseContratoTest {
             assertEquals(3, json["p_version"].asInt)
             assertEquals("d", json["p_id"].asString)
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("OK")
-                .body("""{"pacientes":[],"citas":[]}""".toResponseBody("application/json".toMediaType())).build()
+                .body("""{"pacientes":[],"citas":[],"diagnosticos":[]}""".toResponseBody("application/json".toMediaType())).build()
         }.build()
         val api = Retrofit.Builder().baseUrl("https://demo.example/").client(client)
             .addConverterFactory(GsonConverterFactory.create(SupabaseJson.gson)).build().create(SupabaseApi::class.java)

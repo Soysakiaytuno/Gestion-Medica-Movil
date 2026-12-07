@@ -40,7 +40,8 @@ fun HistorialMedicoScreen(
     paciente: Paciente?,
     onVolver: () -> Unit,
     onAgregarDiagnostico: (() -> Unit)? = null,
-    onEditarDiagnostico: ((Diagnostico) -> Unit)? = null
+    onEditarDiagnostico: ((Diagnostico) -> Unit)? = null,
+    diagnosticos: List<Diagnostico> = emptyList()
 ) {
     Scaffold(
         topBar = { TopBarHistorial(onVolver) },
@@ -57,7 +58,7 @@ fun HistorialMedicoScreen(
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                item { SeccionVistaPreviaPaciente(paciente, paciente.diagnosticos.size) }
+                item { SeccionVistaPreviaPaciente(paciente, diagnosticos.size) }
                 if (onAgregarDiagnostico != null) {
                     item {
                         Button(
@@ -81,12 +82,12 @@ fun HistorialMedicoScreen(
                             Text("Más recientes primero", color = AzulMedio, style = MaterialTheme.typography.bodySmall)
                         }
                         Surface(color = AzulClaro, shape = RoundedCornerShape(12.dp)) {
-                            Text(paciente.diagnosticos.size.toString(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            Text(diagnosticos.size.toString(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                                 color = AzulOscuro, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
-                if (paciente.diagnosticos.isEmpty()) {
+                if (diagnosticos.isEmpty()) {
                     item {
                         Surface(color = FondoTarjetaDiagnostico.copy(alpha = .45f), shape = RoundedCornerShape(20.dp),
                             modifier = Modifier.fillMaxWidth()) {
@@ -99,7 +100,7 @@ fun HistorialMedicoScreen(
                         }
                     }
                 } else {
-                    items(paciente.diagnosticos, key = { it.id }) { diagnostico ->
+                    items(diagnosticos, key = { it.id }) { diagnostico ->
                         ItemDiagnosticoCard(diagnostico,
                             onEditar = onEditarDiagnostico?.let { { it(diagnostico) } })
                     }

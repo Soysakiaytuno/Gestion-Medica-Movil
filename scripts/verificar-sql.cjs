@@ -28,6 +28,7 @@ async function main() {
       where id = '__pre_migracion';`);
     await db.exec(readFileSync(resolve(__dirname, '../supabase/migrations/202612070001_historial_diagnosticos.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/migrations/202612070002_editar_diagnosticos.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/migrations/202612070003_respuesta_medica_separada.sql'), 'utf8'));
     const migrados = await db.query("select fecha::text, titulo from public.diagnosticos order by fecha");
     if (JSON.stringify(migrados.rows) !== JSON.stringify([
       { fecha: '2026-10-01', titulo: 'Primero' }, { fecha: '2026-11-01', titulo: 'Segundo' }
@@ -39,7 +40,7 @@ async function main() {
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/editar_diagnosticos.sql'), 'utf8'));
     const result = await db.query('select count(*)::int as cantidad from public.pacientes');
     if (result.rows[0].cantidad !== 1) throw new Error('La migración no conservó los datos previos o las pruebas dejaron datos');
-    console.log('SQL válido: cinco migraciones, edición exclusiva de médicos y versiones, historial normalizado, conservación de datos, RPC interna, roles de Firestore, apellido opcional, transiciones y rollback verificados en PostgreSQL local.');
+    console.log('SQL válido: seis migraciones y respuesta separada, edición exclusiva de médicos y versiones, historial normalizado, conservación de datos, RPC interna, roles de Firestore, apellido opcional, transiciones y rollback verificados en PostgreSQL local.');
   } finally { await db.close(); }
 }
 main().catch(error => { console.error(error.code, error.message); process.exitCode = 1; });

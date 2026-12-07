@@ -103,7 +103,8 @@ private fun SesionMedica(perfil: PerfilUsuario, cerrarSesion: () -> Unit) {
                     color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Box(Modifier.weight(1f)) {
-                AppNavigation(sesion.pacientes, sesion.citas, perfil, sync.cargando, sesion::actualizar, cerrarSesion)
+                AppNavigation(sesion.pacientes, sesion.citas, perfil, sesion.historial, sesion.diagnosticos,
+                    sync.cargando, sesion::actualizar, cerrarSesion)
             }
         }
     }
