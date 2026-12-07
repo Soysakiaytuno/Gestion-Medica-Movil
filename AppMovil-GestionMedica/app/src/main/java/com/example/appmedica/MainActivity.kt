@@ -43,6 +43,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.example.appmedica.model.EstadoCita
 import com.example.appmedica.utils.Recordatorio
+import com.example.appmedica.model.RolUsuario
 
 class MainActivity : ComponentActivity() {
 
@@ -110,7 +111,20 @@ private fun SesionMedica(perfil: PerfilUsuario, cerrarSesion: () -> Unit) {
             SesionMedicaViewModel(context.applicationContext, perfil)
         }
         val sync by sesion.estado.collectAsStateWithLifecycle()
-        LaunchedEffect(sesion) { sesion.actualizar() }
+        LaunchedEffect(sesion) {
+            val pacienteId = perfil.pacienteId?.takeIf { it.isNotBlank() }
+            if (perfil.rol != RolUsuario.PACIENTE || pacienteId == null) return@LaunchedEffect
+            var anteriores = emptySet<String>()
+            sesion.citas.observarAgenda(null, pacienteId).collect { lista ->
+                val aceptadas = lista.filter { it.estado == EstadoCita.ACEPTADA }
+                aceptadas.forEach { Recordatorio.programarRecordatorios(context, it) }
+                lista.filter { it.estado != EstadoCita.ACEPTADA }
+                    .forEach { Recordatorio.cancelarRecordatorios(context, it.id) }
+                val ids = aceptadas.map { it.id }.toSet()
+                (anteriores - ids).forEach { Recordatorio.cancelarRecordatorios(context, it) }
+                anteriores = ids
+            }
+        }
 
         Column(Modifier.fillMaxSize().padding(WindowInsets.statusBars.asPaddingValues())) {
             if (sync.error.isNotBlank()) {
