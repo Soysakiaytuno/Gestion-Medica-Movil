@@ -3,6 +3,7 @@ package com.example.appmedica.model
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeParseException
 
 enum class EstadoCita(val etiqueta: String) {
@@ -26,7 +27,10 @@ data class FormularioCita(
     val motivo: String = ""
 )
 
-fun validarCita(formulario: FormularioCita, ahora: LocalDateTime = LocalDateTime.now()): String? {
+fun validarCita(
+    formulario: FormularioCita,
+    ahora: LocalDateTime = LocalDateTime.now(ZoneId.of("America/La_Paz"))
+): String? {
     if (formulario.pacienteId.isBlank() || formulario.fecha.isBlank() ||
         formulario.hora.isBlank() || formulario.motivo.isBlank()) {
         return "Selecciona un paciente y completa todos los campos."

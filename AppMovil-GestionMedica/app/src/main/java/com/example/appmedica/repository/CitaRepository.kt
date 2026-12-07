@@ -38,7 +38,7 @@ class CitaRepository(
 
     suspend fun guardar(formulario: FormularioCita, rol: RolUsuario) {
         require(rol == RolUsuario.MEDICO) { "Solo el médico puede guardar citas." }
-        validarCita(formulario)?.let { throw IllegalArgumentException(it) }
+        validarCita(formulario, almacen.reloj.ahora())?.let { throw IllegalArgumentException(it) }
         val fecha = formulario.fecha.trim()
         val hora = formulario.hora.trim()
         val motivo = formulario.motivo.trim()
