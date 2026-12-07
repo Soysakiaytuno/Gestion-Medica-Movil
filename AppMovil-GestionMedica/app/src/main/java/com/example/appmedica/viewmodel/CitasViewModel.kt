@@ -172,10 +172,10 @@ class CitasViewModel(
         ejecutar(alGuardar) { repository.guardar(actual.formulario, actual.rol) }
     }
 
-    fun responder(id: String, respuesta: EstadoCita) {
+    fun responder(id: String, respuesta: EstadoCita, justificativo: String? = null) {
         val actual = estado.value
         if (actual.pacienteId.isNullOrBlank()) return
-        ejecutar { repository.responder(id, respuesta, actual.rol) }
+        ejecutar { repository.responder(id, respuesta, actual.rol, justificativo) }
     }
 
     fun eliminar(id: String, alEliminar: () -> Unit) {
