@@ -3,6 +3,7 @@ package com.example.appmedica.repository
 import com.example.appmedica.data.local.PacienteEntity
 import com.example.appmedica.data.remote.GuardarPacientePeticion
 import com.example.appmedica.data.remote.PacienteDto
+import com.example.appmedica.data.remote.GuardarDiagnosticoPeticion
 import com.example.appmedica.model.Paciente
 import java.time.LocalDate
 import kotlinx.coroutines.flow.map
@@ -13,6 +14,10 @@ class PacienteRepository(private val almacen: AlmacenMedico) {
     private val dao = almacen.database.pacienteDao()
     val pacientes = dao.observarTodos().map { lista -> lista.map { it.toDominio() } }
     fun observarPaciente(id: String) = dao.observarPorId(id).map { it?.toDominio() }
+
+    suspend fun registrarDiagnostico(peticion: GuardarDiagnosticoPeticion) {
+        almacen.ejecutar { guardarDiagnostico(it, peticion) }
+    }
 
     suspend fun registrar(paciente: Paciente): ResultadoRegistroPaciente {
         // Estas consultas dan respuesta inmediata; las restricciones únicas del servidor

@@ -80,4 +80,22 @@ class SupabaseContratoTest {
         assertEquals(setOf("p_id", "p_estado"), json.keySet())
         assertEquals("RECHAZADA", json["p_estado"].asString)
     }
+    @Test fun registrarDiagnosticoEnviaPacienteFechaYContenidoSinFalsificarAutor() = runBlocking {
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            assertEquals("/functions/v1/api-medica/guardar_diagnostico", request.url.encodedPath)
+            assertEquals("Bearer token", request.header("Authorization"))
+            val buffer = Buffer()
+            request.body!!.writeTo(buffer)
+            val json = JsonParser.parseString(buffer.readUtf8()).asJsonObject
+            assertEquals(setOf("p_id", "p_paciente_id", "p_fecha", "p_titulo", "p_descripcion"), json.keySet())
+            assertEquals("pac-1", json["p_paciente_id"].asString)
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                .body("""{"pacientes":[],"citas":[]}""".toResponseBody("application/json".toMediaType())).build()
+        }.build()
+        val api = Retrofit.Builder().baseUrl("https://demo.example/").client(client)
+            .addConverterFactory(GsonConverterFactory.create(SupabaseJson.gson)).build().create(SupabaseApi::class.java)
+        val datos = api.guardarDiagnostico("Bearer token", GuardarDiagnosticoPeticion("diag-1", "pac-1", "2026-12-07", "Control", "Consulta"))
+        assertTrue(datos.pacientes.isEmpty())
+    }
 }

@@ -36,6 +36,7 @@ import com.example.appmedica.ui.screens.HistorialMedicoScreen
 import com.example.appmedica.ui.screens.InicioPacienteScreen
 import com.example.appmedica.ui.screens.InicioScreen
 import com.example.appmedica.ui.screens.PerfilScreen
+import com.example.appmedica.ui.screens.RegistrarDiagnosticoDialog
 import com.example.appmedica.ui.screens.RegistrarPacienteScreen
 import com.example.appmedica.ui.screens.TopBarHistorial
 import com.example.appmedica.ui.theme.AzulPrincipal
@@ -310,8 +311,14 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                     HistorialViewModel(repository, solicitado)
                 }
                 val paciente by historial.paciente.collectAsStateWithLifecycle()
+                val registroDiagnostico by historial.registro.collectAsStateWithLifecycle()
                 ContenidoActualizable(actualizando, onActualizar) {
-                    HistorialMedicoScreen(paciente = paciente, onVolver = volver)
+                    HistorialMedicoScreen(paciente = paciente, onVolver = volver,
+                        onAgregarDiagnostico = if (esMedico) historial::abrirRegistro else null)
+                }
+                if (esMedico && registroDiagnostico.abierto) {
+                    RegistrarDiagnosticoDialog(registroDiagnostico, historial::actualizarFormulario,
+                        historial::guardarDiagnostico, historial::cerrarRegistro)
                 }
             }
         }

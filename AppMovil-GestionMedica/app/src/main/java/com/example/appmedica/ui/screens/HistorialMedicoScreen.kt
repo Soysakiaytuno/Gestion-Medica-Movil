@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -32,7 +33,8 @@ import com.example.appmedica.ui.theme.TextoOscuro
 @Composable
 fun HistorialMedicoScreen(
     paciente: Paciente?,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    onAgregarDiagnostico: (() -> Unit)? = null
 ) {
     Scaffold(
         topBar = {
@@ -55,6 +57,14 @@ fun HistorialMedicoScreen(
                         paciente = paciente,
                         totalConsultas = listaDiagnosticos.size
                     )
+                }
+
+                if (onAgregarDiagnostico != null) {
+                    item {
+                        Button(onClick = onAgregarDiagnostico, modifier = Modifier.fillMaxWidth()) {
+                            Text("Registrar diagnóstico")
+                        }
+                    }
                 }
 
                 // 2. Lista de diagnósticos (si tiene diagnósticos registrados)

@@ -74,7 +74,7 @@ test('rechaza perfiles desactivados, ausentes y sin paciente vinculado', async (
 });
 
 test('paciente no puede guardar ni eliminar aunque envíe rol MEDICO', async () => {
-  for (const operation of ['guardar_cita', 'eliminar_cita', 'guardar_paciente']) {
+  for (const operation of ['guardar_cita', 'eliminar_cita', 'guardar_paciente', 'guardar_diagnostico']) {
     const env = entorno();
     assert.equal((await env.request(operation, { rol: 'MEDICO' })).status, 403);
     assert.equal(env.llamadas.length, 1);
@@ -132,7 +132,7 @@ test('paciente vinculado por correo consulta solo sus datos y no modifica los de
   const rpc = JSON.parse(env.llamadas[2].options.body);
   assert.deepEqual(rpc.p_perfil, { uid: 'usuario-cualquiera',
     rol: 'PACIENTE', activo: true, paciente_id: 'pac-camila' });
-  for (const operation of ['guardar_cita', 'eliminar_cita', 'guardar_paciente']) {
+  for (const operation of ['guardar_cita', 'eliminar_cita', 'guardar_paciente', 'guardar_diagnostico']) {
     const otro = entorno({ ...sinPerfil, fichas: [fichaCamila] });
     assert.equal((await otro.request(operation, { rol: 'MEDICO' }, tokenVerificado())).status, 403);
     assert.equal(otro.llamadas.length, 2); // Nunca llegó a la base.
@@ -177,4 +177,16 @@ test('rechaza métodos y operaciones desconocidas', async () => {
   assert.equal((await env.request('ejecutar_sql')).status, 404);
   assert.equal((await env.request('eliminar_paciente')).status, 404);
   assert.equal(env.llamadas.length, 0);
+});
+
+test('registrar diagnóstico usa autor de la sesión e ignora permisos enviados por el cliente', async () => {
+  const env = entorno({ documento: perfil('MEDICO') });
+  const entrada = { p_id: 'diag-1', p_paciente_id: 'p', p_fecha: '2026-01-01',
+    p_titulo: 'Control', p_descripcion: 'Visita', medico_uid: 'falso', rol: 'MEDICO' };
+  assert.equal((await env.request('guardar_diagnostico', entrada)).status, 200);
+  const rpc = JSON.parse(env.llamadas[1].options.body);
+  assert.equal(rpc.p_operacion, 'guardar_diagnostico');
+  assert.equal(rpc.p_perfil.uid, 'usuario-cualquiera');
+  assert.deepEqual(Object.keys(rpc.p_datos), ['p_id','p_paciente_id','p_fecha','p_titulo','p_descripcion']);
+  assert.equal(rpc.p_datos.p_id, 'diag-1');
 });

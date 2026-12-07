@@ -22,10 +22,22 @@ async function main() {
       values ('__pre_migracion','Antes','Demo','Prueba','89999999','previo@example.com','70000000','2000-01-01');`);
     await db.exec(readFileSync(resolve(__dirname, '../supabase/migrations/202611240002_perfiles_firestore.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/migrations/202611240003_limpieza_y_apellido_opcional.sql'), 'utf8'));
+    await db.exec(`update public.pacientes set diagnosticos = '[
+      {"id":"demo","fecha":"01/10/2026","titulo":"Primero","descripcion":"Visita anterior"},
+      {"id":"demo","fecha":"2026-11-01","titulo":"Segundo","descripcion":"Otra visita"}]'::jsonb
+      where id = '__pre_migracion';`);
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/migrations/202612070001_historial_diagnosticos.sql'), 'utf8'));
+    const migrados = await db.query("select fecha::text, titulo from public.diagnosticos order by fecha");
+    if (JSON.stringify(migrados.rows) !== JSON.stringify([
+      { fecha: '2026-10-01', titulo: 'Primero' }, { fecha: '2026-11-01', titulo: 'Segundo' }
+    ])) throw new Error('No se conservaron los diagnósticos heredados');
+    const columnas = await db.query("select 1 from information_schema.columns where table_schema='public' and table_name='pacientes' and column_name='diagnosticos'");
+    if (columnas.rows.length) throw new Error('Quedó la columna JSON de diagnósticos');
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/permisos_firestore.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/diagnosticos.sql'), 'utf8'));
     const result = await db.query('select count(*)::int as cantidad from public.pacientes');
     if (result.rows[0].cantidad !== 1) throw new Error('La migración no conservó los datos previos o las pruebas dejaron datos');
-    console.log('SQL válido: tres migraciones, conservación de datos, RPC interna, roles de Firestore, apellido opcional, transiciones y rollback verificados en PostgreSQL local.');
+    console.log('SQL válido: cuatro migraciones, historial normalizado, conservación de datos, RPC interna, roles de Firestore, apellido opcional, transiciones y rollback verificados en PostgreSQL local.');
   } finally { await db.close(); }
 }
 main().catch(error => { console.error(error.code, error.message); process.exitCode = 1; });
