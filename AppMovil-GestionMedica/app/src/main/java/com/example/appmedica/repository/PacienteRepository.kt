@@ -2,6 +2,7 @@ package com.example.appmedica.repository
 
 import com.example.appmedica.data.local.PacienteEntity
 import com.example.appmedica.data.remote.GuardarPacientePeticion
+import com.example.appmedica.data.remote.EditarDiagnosticoPeticion
 import com.example.appmedica.data.remote.PacienteDto
 import com.example.appmedica.data.remote.GuardarDiagnosticoPeticion
 import com.example.appmedica.model.Paciente
@@ -14,6 +15,10 @@ class PacienteRepository(private val almacen: AlmacenMedico) {
     private val dao = almacen.database.pacienteDao()
     val pacientes = dao.observarTodos().map { lista -> lista.map { it.toDominio() } }
     fun observarPaciente(id: String) = dao.observarPorId(id).map { it?.toDominio() }
+
+    suspend fun editarDiagnostico(peticion: EditarDiagnosticoPeticion) {
+        almacen.ejecutar { editarDiagnostico(it, peticion) }
+    }
 
     suspend fun registrarDiagnostico(peticion: GuardarDiagnosticoPeticion) {
         almacen.ejecutar { guardarDiagnostico(it, peticion) }

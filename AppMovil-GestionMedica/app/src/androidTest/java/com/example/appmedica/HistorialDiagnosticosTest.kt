@@ -34,14 +34,24 @@ class HistorialDiagnosticosTest {
                     peticion.p_fecha, peticion.p_titulo, peticion.p_descripcion)).sortedByDescending { it.fecha })
                 DatosMedicosDto(listOf(ficha), emptyList())
             }
+            api.alEditarDiagnostico = { peticion ->
+                ficha = ficha.copy(diagnosticos = ficha.diagnosticos.map {
+                    if (it.id == peticion.p_id) {
+                        assertEquals(it.version, peticion.p_version)
+                        it.copy(fecha = peticion.p_fecha, titulo = peticion.p_titulo,
+                            descripcion = peticion.p_descripcion, version = it.version + 1)
+                    } else it
+                }.sortedByDescending { it.fecha })
+                DatosMedicosDto(listOf(ficha), emptyList())
+            }
             val almacen = AlmacenMedico(db, { api }, { "token" })
             runBlocking { almacen.actualizar() }
-            val vm = HistorialViewModel(PacienteRepository(almacen), ficha.id)
+            val vm = HistorialViewModel(PacienteRepository(almacen), ficha.id, esMedico = true)
             compose.setContent {
                 MaterialTheme {
                     val paciente by vm.paciente.collectAsStateWithLifecycle()
                     val registro by vm.registro.collectAsStateWithLifecycle()
-                    HistorialMedicoScreen(paciente, {}, vm::abrirRegistro)
+                    HistorialMedicoScreen(paciente, {}, vm::abrirRegistro, vm::abrirEdicion)
                     if (registro.abierto) RegistrarDiagnosticoDialog(registro, vm::actualizarFormulario,
                         vm::guardarDiagnostico, vm::cerrarRegistro)
                 }
@@ -61,8 +71,43 @@ class HistorialDiagnosticosTest {
             runBlocking { almacen.actualizar() }
             compose.waitUntil(10000) { vm.paciente.value?.diagnosticos?.size == 2 }
             assertEquals(listOf("Seguimiento", "Visita inicial"), vm.paciente.value!!.diagnosticos.map { it.titulo })
+            compose.onNodeWithContentDescription("Editar diagnóstico: Seguimiento").performScrollTo().performClick()
+            compose.onNodeWithText("Título del diagnóstico").assertTextContains("Seguimiento")
+            compose.onNodeWithText("Título del diagnóstico").performTextReplacement("Seguimiento corregido")
+            compose.onNodeWithText("Descripción de la atención").performTextReplacement("Evaluación corregida")
+            compose.onNodeWithText("Guardar cambios").performClick()
+            compose.waitUntil(10000) { !vm.registro.value.abierto }
+            runBlocking { almacen.actualizar() }
+            compose.waitUntil(10000) { vm.paciente.value?.diagnosticos?.firstOrNull()?.version == 2 }
+            assertEquals(2, vm.paciente.value!!.diagnosticos.size)
+            assertEquals("Seguimiento corregido", vm.paciente.value!!.diagnosticos.first().titulo)
+            assertEquals("Evaluación corregida", vm.paciente.value!!.diagnosticos.first().descripcion)
+            assertEquals("Visita inicial", vm.paciente.value!!.diagnosticos.last().titulo)
         } finally { db.close() }
     }
+    @Test fun pacienteConsultaHistorialSinAccionesDeEscritura() {
+        val db = Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,
+            AppDatabase::class.java).build()
+        try {
+            val api = ApiMedicaPrueba()
+            val vm = HistorialViewModel(PacienteRepository(AlmacenMedico(db, { api }, { "token" })), "p")
+            val diagnostico = Diagnostico(fecha = "2026-01-01", titulo = "Control", descripcion = "Consulta")
+            val ficha = com.example.appmedica.model.Paciente("p", "Ana", "López", "", "12345678",
+                "ana@example.com", "70000000", listOf(diagnostico), java.time.LocalDate.of(2000, 1, 1))
+            compose.setContent { MaterialTheme { HistorialMedicoScreen(ficha, {}) } }
+            compose.onNodeWithText("Control").assertExists()
+            compose.onNodeWithText("Editar diagnóstico").assertDoesNotExist()
+            compose.onNodeWithText("Registrar diagnóstico").assertDoesNotExist()
+            compose.runOnIdle {
+                vm.abrirRegistro()
+                vm.abrirEdicion(diagnostico)
+                vm.guardarDiagnostico()
+                assertFalse(vm.registro.value.abierto)
+                assertNull(api.ultimaPeticion)
+            }
+        } finally { db.close() }
+    }
+
     private fun capturarSiSeSolicita(nombre: String) {
         if (InstrumentationRegistry.getArguments().getString("captura") != "diagnostico" ||
             android.os.Build.VERSION.SDK_INT < 29) return

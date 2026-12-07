@@ -52,7 +52,14 @@ data class CuentaPacienteDto(
     val nombre: String
 )
 
+data class EditarDiagnosticoPeticion(val p_id: String, val p_paciente_id: String,
+    val p_fecha: String, val p_titulo: String, val p_descripcion: String, val p_version: Int)
+
 interface SupabaseApi {
+    @POST("functions/v1/api-medica/editar_diagnostico")
+    suspend fun editarDiagnostico(@Header("Authorization") token: String,
+        @Body body: EditarDiagnosticoPeticion): DatosMedicosDto
+
     @POST("functions/v1/api-medica/guardar_diagnostico")
     suspend fun guardarDiagnostico(@Header("Authorization") token: String,
         @Body body: GuardarDiagnosticoPeticion): DatosMedicosDto

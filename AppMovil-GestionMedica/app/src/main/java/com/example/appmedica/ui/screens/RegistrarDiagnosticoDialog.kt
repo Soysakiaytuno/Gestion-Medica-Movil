@@ -51,9 +51,9 @@ fun RegistrarDiagnosticoDialog(
                     ) {
                         BotonVolver(onClick = onCerrar)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Registrar diagnóstico", color = FondoBlanco,
+                            Text(if (estado.editando) "Editar diagnóstico" else "Registrar diagnóstico", color = FondoBlanco,
                                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text("Nueva atención médica", color = AzulPildora,
+                            Text(if (estado.editando) "Actualizar atención médica" else "Nueva atención médica", color = AzulPildora,
                                 style = MaterialTheme.typography.bodyMedium)
                         }
                     }
@@ -77,7 +77,7 @@ fun RegistrarDiagnosticoDialog(
                                     CircularProgressIndicator(Modifier.size(18.dp), color = AzulPrincipal, strokeWidth = 2.dp)
                                     Spacer(Modifier.width(10.dp))
                                 }
-                                Text(if (estado.guardando) "Guardando…" else "Guardar diagnóstico",
+                                Text(if (estado.guardando) "Guardando…" else if (estado.editando) "Guardar cambios" else "Guardar diagnóstico",
                                     fontWeight = FontWeight.SemiBold)
                             }
                             OutlinedButton(
@@ -104,7 +104,8 @@ fun RegistrarDiagnosticoDialog(
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("Datos de la atención", color = AzulPrincipal,
                                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text("Completa los tres campos para agregar esta visita al historial.",
+                            Text(if (estado.editando) "Revisa y corrige los datos de esta atención."
+                                else "Completa los tres campos para agregar esta visita al historial.",
                                 color = AzulMedio, style = MaterialTheme.typography.bodyMedium)
                         }
                     }

@@ -13,7 +13,7 @@ class ErrorApi extends Error {
 }
 
 const operaciones = new Set([
-  "datos_medicos", "guardar_paciente", "guardar_diagnostico",
+  "datos_medicos", "guardar_paciente", "guardar_diagnostico", "editar_diagnostico",
   "guardar_cita", "responder_cita", "eliminar_cita", "vincular_cuenta",
 ]);
 
@@ -101,6 +101,7 @@ function parametros(operacion: string, body: Record<string, unknown>): Record<st
   // Lista explícita: el cliente no puede enviar un perfil ni contexto de permisos.
   const campos: Record<string, string[]> = {
     datos_medicos: [], guardar_paciente: ["p_paciente"],
+    editar_diagnostico: ["p_id", "p_paciente_id", "p_fecha", "p_titulo", "p_descripcion", "p_version"],
     guardar_diagnostico: ["p_id", "p_paciente_id", "p_fecha", "p_titulo", "p_descripcion"],
     guardar_cita: ["p_id", "p_paciente_id", "p_fecha", "p_hora", "p_motivo"],
     responder_cita: ["p_id", "p_estado"], eliminar_cita: ["p_id"],

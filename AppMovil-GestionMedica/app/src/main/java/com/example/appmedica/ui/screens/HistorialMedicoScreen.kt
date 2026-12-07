@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +15,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,7 +37,8 @@ import com.example.appmedica.ui.theme.TextoOscuro
 fun HistorialMedicoScreen(
     paciente: Paciente?,
     onVolver: () -> Unit,
-    onAgregarDiagnostico: (() -> Unit)? = null
+    onAgregarDiagnostico: (() -> Unit)? = null,
+    onEditarDiagnostico: ((Diagnostico) -> Unit)? = null
 ) {
     Scaffold(
         topBar = {
@@ -73,7 +77,8 @@ fun HistorialMedicoScreen(
                         items = listaDiagnosticos,
                         key = { diagnostico -> diagnostico.id }
                     ) { diagnostico ->
-                        ItemDiagnosticoCard(diagnostico = diagnostico)
+                        ItemDiagnosticoCard(diagnostico = diagnostico,
+                            onEditar = onEditarDiagnostico?.let { { it(diagnostico) } })
                     }
                 } else {
                     item {
@@ -217,7 +222,7 @@ fun SeccionVistaPreviaPaciente(
  * con su título en píldora, recuadro de fecha y descripción, y línea divisoria.
  */
 @Composable
-fun ItemDiagnosticoCard(diagnostico: Diagnostico) {
+fun ItemDiagnosticoCard(diagnostico: Diagnostico, onEditar: (() -> Unit)? = null) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -263,6 +268,13 @@ fun ItemDiagnosticoCard(diagnostico: Diagnostico) {
                     fontSize = 15.sp,
                     lineHeight = 22.sp
                 )
+            }
+        }
+
+        if (onEditar != null) {
+            TextButton(onClick = onEditar, modifier = Modifier.align(Alignment.End)
+                .semantics { contentDescription = "Editar diagnóstico: ${diagnostico.titulo}" }) {
+                Text("Editar diagnóstico")
             }
         }
 

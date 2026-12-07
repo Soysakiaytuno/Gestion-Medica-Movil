@@ -16,6 +16,11 @@ class ApiMedicaPrueba : SupabaseApi {
         return respuesta
     }
     override suspend fun datos(token: String, body: Map<String, String>) = responder(token)
+    var alEditarDiagnostico: ((EditarDiagnosticoPeticion) -> DatosMedicosDto)? = null
+    override suspend fun editarDiagnostico(token: String, body: EditarDiagnosticoPeticion): DatosMedicosDto {
+        alEditarDiagnostico?.let { respuesta = it(body) }
+        return responder(token, body)
+    }
     var alGuardarDiagnostico: ((GuardarDiagnosticoPeticion) -> DatosMedicosDto)? = null
     override suspend fun guardarDiagnostico(token: String, body: GuardarDiagnosticoPeticion): DatosMedicosDto {
         alGuardarDiagnostico?.let { respuesta = it(body) }

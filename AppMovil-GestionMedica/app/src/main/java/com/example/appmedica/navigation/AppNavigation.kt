@@ -308,13 +308,14 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                 val historial: HistorialViewModel = viewModel(
                     key = "historial-${perfil.uid}-${solicitado.orEmpty()}"
                 ) {
-                    HistorialViewModel(repository, solicitado)
+                    HistorialViewModel(repository, solicitado, esMedico)
                 }
                 val paciente by historial.paciente.collectAsStateWithLifecycle()
                 val registroDiagnostico by historial.registro.collectAsStateWithLifecycle()
                 ContenidoActualizable(actualizando, onActualizar) {
                     HistorialMedicoScreen(paciente = paciente, onVolver = volver,
-                        onAgregarDiagnostico = if (esMedico) historial::abrirRegistro else null)
+                        onAgregarDiagnostico = if (esMedico) historial::abrirRegistro else null,
+                        onEditarDiagnostico = if (esMedico) historial::abrirEdicion else null)
                 }
                 if (esMedico && registroDiagnostico.abierto) {
                     RegistrarDiagnosticoDialog(registroDiagnostico, historial::actualizarFormulario,

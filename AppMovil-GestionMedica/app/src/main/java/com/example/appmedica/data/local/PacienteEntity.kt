@@ -36,6 +36,7 @@ class DiagnosticosConverter {
                     .put("fecha", diagnostico.fecha)
                     .put("titulo", diagnostico.titulo)
                     .put("descripcion", diagnostico.descripcion)
+                    .put("version", diagnostico.version)
             )
         }
         return json.toString()
@@ -50,7 +51,8 @@ class DiagnosticosConverter {
                 id = item.getString("id"),
                 fecha = item.getString("fecha"),
                 titulo = item.getString("titulo"),
-                descripcion = item.getString("descripcion")
+                descripcion = item.getString("descripcion"),
+                version = item.optInt("version", 1)
             )
         }
     }
