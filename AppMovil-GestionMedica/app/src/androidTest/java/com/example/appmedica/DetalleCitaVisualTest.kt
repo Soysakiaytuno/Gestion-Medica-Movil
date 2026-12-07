@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
 class DetalleCitaVisualTest {
     @get:Rule val compose = createComposeRule()
     private val paciente = Paciente("pac-visual", "Ana", "López", "", "7654321",
-        "ana@example.com", "70012345", emptyList(), LocalDate.of(2000, 1, 1))
+        "ana@example.com", "70012345", LocalDate.of(2000, 1, 1))
     private val cita = Cita("cita-visual", paciente.id, "2026-12-24", "09:30",
         "Control médico general y revisión de resultados.", EstadoCita.PENDIENTE)
 

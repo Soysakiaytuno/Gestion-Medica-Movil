@@ -1,102 +1,110 @@
 package com.example.appmedica.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.appmedica.model.Diagnostico
 import com.example.appmedica.model.Paciente
+import com.example.appmedica.model.calcularEdad
 import com.example.appmedica.ui.components.BotonVolver
-import com.example.appmedica.ui.theme.DivisorHistorial
-import com.example.appmedica.ui.theme.FondoAvatarHistorial
-import com.example.appmedica.ui.theme.FondoBlanco
-import com.example.appmedica.ui.theme.FondoEncabezadoHistorial
-import com.example.appmedica.ui.theme.FondoTarjetaDiagnostico
-import com.example.appmedica.ui.theme.FondoTituloDiagnostico
-import com.example.appmedica.ui.theme.TextoOscuro
+import com.example.appmedica.ui.theme.*
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @Composable
 fun HistorialMedicoScreen(
     paciente: Paciente?,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    onAgregarDiagnostico: (() -> Unit)? = null,
+    onEditarDiagnostico: ((Diagnostico) -> Unit)? = null,
+    diagnosticos: List<Diagnostico> = emptyList()
 ) {
     Scaffold(
-        topBar = {
-            TopBarHistorial(onVolver = onVolver)
-        },
+        topBar = { TopBarHistorial(onVolver) },
         containerColor = FondoBlanco
-    ) { paddingValues ->
-        if (paciente != null) {
-            val listaDiagnosticos = paciente.diagnosticos
+    ) { padding ->
+        if (paciente == null) {
+            Box(Modifier.fillMaxSize().padding(padding).padding(24.dp), contentAlignment = Alignment.Center) {
+                Text("No se encontró información del paciente.", color = AzulMedio,
+                    style = MaterialTheme.typography.bodyLarge)
+            }
+        } else {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(22.dp)
+                modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                // 1. Encabezado con la vista previa completa del paciente
-                item {
-                    SeccionVistaPreviaPaciente(
-                        paciente = paciente,
-                        totalConsultas = listaDiagnosticos.size
-                    )
-                }
-
-                // 2. Lista de diagnósticos (si tiene diagnósticos registrados)
-                if (listaDiagnosticos.isNotEmpty()) {
-                    items(
-                        items = listaDiagnosticos,
-                        key = { diagnostico -> diagnostico.id }
-                    ) { diagnostico ->
-                        ItemDiagnosticoCard(diagnostico = diagnostico)
-                    }
-                } else {
+                item { SeccionVistaPreviaPaciente(paciente, diagnosticos.size) }
+                if (onAgregarDiagnostico != null) {
                     item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(FondoTarjetaDiagnostico)
-                                .padding(24.dp),
-                            contentAlignment = Alignment.Center
+                        Button(
+                            onClick = onAgregarDiagnostico,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = AzulOscuro, contentColor = FondoBlanco)
                         ) {
-                            Text(
-                                text = "Este paciente aún no tiene diagnósticos registrados.",
-                                color = TextoOscuro,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium
-                            )
+                            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Registrar diagnóstico", fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
-            }
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "No se encontró información del paciente.",
-                    color = TextoOscuro,
-                    fontSize = 15.sp
-                )
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Historial de atenciones", color = AzulPrincipal,
+                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("Más recientes primero", color = AzulMedio, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Surface(color = AzulClaro, shape = RoundedCornerShape(12.dp)) {
+                            Text(diagnosticos.size.toString(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                color = AzulOscuro, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                if (diagnosticos.isEmpty()) {
+                    item {
+                        Surface(color = FondoTarjetaDiagnostico.copy(alpha = .45f), shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("Un historial por comenzar", color = AzulPrincipal,
+                                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text("Este paciente aún no tiene diagnósticos registrados.", color = AzulOscuro,
+                                    style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                } else {
+                    items(diagnosticos, key = { it.id }) { diagnostico ->
+                        ItemDiagnosticoCard(diagnostico,
+                            onEditar = onEditarDiagnostico?.let { { it(diagnostico) } })
+                    }
+                }
             }
         }
     }
@@ -105,175 +113,130 @@ fun HistorialMedicoScreen(
 @Composable
 fun TopBarHistorial(onVolver: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(FondoEncabezadoHistorial)
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier.fillMaxWidth().background(FondoEncabezadoHistorial).statusBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         BotonVolver(onClick = onVolver)
-
-        Spacer(modifier = Modifier.width(16.dp))
-
-        Text(
-            text = "Historial médico",
-            color = FondoBlanco,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("Historial médico", color = FondoBlanco,
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Registro de atenciones", color = AzulPildora, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 
 @Composable
-fun SeccionVistaPreviaPaciente(
-    paciente: Paciente,
-    totalConsultas: Int
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Recuadro azul oscuro con todos los datos del paciente como vista previa
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(22.dp))
-                .background(FondoEncabezadoHistorial)
-                .padding(horizontal = 18.dp, vertical = 14.dp)
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = "${paciente.nombre} ${paciente.apellidoPaterno} ${paciente.apellidoMaterno}".trim(),
-                    color = FondoBlanco,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = "CI: ${paciente.ci}",
-                    color = FondoBlanco.copy(alpha = 0.9f),
-                    fontSize = 13.sp
-                )
-                Text(
-                    text = "Email: ${paciente.email}",
-                    color = FondoBlanco.copy(alpha = 0.9f),
-                    fontSize = 12.sp
-                )
-                Text(
-                    text = "Celular: ${paciente.celular}",
-                    color = FondoBlanco.copy(alpha = 0.9f),
-                    fontSize = 13.sp
-                )
-                Text(
-                    text = "Fecha Nac.: ${paciente.fechaNacimiento}",
-                    color = FondoBlanco.copy(alpha = 0.9f),
-                    fontSize = 13.sp
-                )
-                Text(
-                    text = "Diagnósticos registrados: $totalConsultas",
-                    color = FondoBlanco,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
-                )
+fun SeccionVistaPreviaPaciente(paciente: Paciente, totalConsultas: Int) {
+    Surface(color = FondoEncabezadoHistorial, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Surface(color = AzulOscuro, shape = CircleShape, modifier = Modifier.size(52.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        val iniciales = "${paciente.nombre.firstOrNull() ?: ""}${paciente.apellidoPaterno.firstOrNull() ?: ""}".uppercase()
+                        Text(iniciales.ifEmpty { "P" }, color = FondoBlanco,
+                            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("PACIENTE", color = AzulPildora, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
+                    Text(listOf(paciente.nombre, paciente.apellidoPaterno, paciente.apellidoMaterno)
+                        .filter { it.isNotBlank() }.joinToString(" "), color = FondoBlanco,
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("CI: ${paciente.ci}", color = AzulClaro, style = MaterialTheme.typography.bodyMedium)
+                }
             }
-        }
-
-        Spacer(modifier = Modifier.width(20.dp))
-
-        // Avatar a la derecha
-        Box(
-            modifier = Modifier
-                .size(width = 86.dp, height = 110.dp)
-                .clip(CircleShape)
-                .background(FondoAvatarHistorial),
-            contentAlignment = Alignment.Center
-        ) {
-            val iniciales = "${paciente.nombre.firstOrNull() ?: ""}${paciente.apellidoPaterno.firstOrNull() ?: ""}".uppercase()
-            Text(
-                text = iniciales.ifEmpty { "P" },
-                color = FondoBlanco,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold
-            )
+            HorizontalDivider(color = AzulMedio.copy(alpha = .45f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Nacimiento", color = AzulPildora, style = MaterialTheme.typography.labelMedium)
+                    Text(fechaHistorial(paciente.fechaNacimiento.toString()), color = FondoBlanco,
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Edad", color = AzulPildora, style = MaterialTheme.typography.labelMedium)
+                    Text("${calcularEdad(paciente.fechaNacimiento)} años", color = FondoBlanco,
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Email: ${paciente.email}", color = AzulClaro, style = MaterialTheme.typography.bodyMedium)
+                Text("Celular: ${paciente.celular}", color = AzulClaro, style = MaterialTheme.typography.bodyMedium)
+            }
+            Surface(color = AzulOscuro, shape = RoundedCornerShape(10.dp)) {
+                Text("Diagnósticos registrados: $totalConsultas", modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    color = FondoBlanco, style = MaterialTheme.typography.labelMedium)
+            }
         }
     }
 }
 
-/**
- * Componente reutilizable que representa un diagnóstico individual
- * con su título en píldora, recuadro de fecha y descripción, y línea divisoria.
- */
 @Composable
-fun ItemDiagnosticoCard(diagnostico: Diagnostico) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+fun ItemDiagnosticoCard(diagnostico: Diagnostico, onEditar: (() -> Unit)? = null) {
+    var descripcionExpandida by rememberSaveable(diagnostico.id, diagnostico.descripcion) { mutableStateOf(false) }
+    var descripcionRecortada by remember(diagnostico.id, diagnostico.descripcion) { mutableStateOf(false) }
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.outlinedCardColors(containerColor = FondoBlanco),
+        border = BorderStroke(1.dp, AzulPildora.copy(alpha = .65f))
     ) {
-        // 1. Píldora superior con el título del diagnóstico
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(RoundedCornerShape(50))
-                .background(FondoTituloDiagnostico),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = diagnostico.titulo,
-                color = TextoOscuro,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium
-            )
-        }
-
-        // 2. Recuadro azul claro con la fecha y descripción
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(FondoTarjetaDiagnostico)
-                .padding(horizontal = 24.dp, vertical = 22.dp)
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Text(
-                    text = "Fecha: ${diagnostico.fecha}",
-                    color = TextoOscuro,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Normal
-                )
-
-                Text(
-                    text = diagnostico.descripcion,
-                    color = TextoOscuro,
-                    fontSize = 15.sp,
-                    lineHeight = 22.sp
-                )
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(color = FondoTarjetaDiagnostico, shape = RoundedCornerShape(8.dp), modifier = Modifier.weight(1f, fill = false)) {
+                    Text("Fecha: ${fechaHistorial(diagnostico.fecha)}", modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        color = AzulOscuro, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                }
+                if (diagnostico.version > 1) {
+                    Text("Editado", color = AzulMedio, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            Text(diagnostico.titulo, color = AzulPrincipal, style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold)
+            HorizontalDivider(color = AzulPildora.copy(alpha = .4f))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("DETALLE DE LA CONSULTA", color = AzulMedio,
+                    style = MaterialTheme.typography.labelSmall, letterSpacing = .8.sp)
+                Text(diagnostico.descripcion, color = TextoOscuro,
+                    style = MaterialTheme.typography.bodyLarge, lineHeight = 25.sp,
+                    maxLines = if (descripcionExpandida) Int.MAX_VALUE else 4,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { resultado ->
+                        if (!descripcionExpandida) descripcionRecortada = resultado.hasVisualOverflow
+                    })
+                if (descripcionRecortada || descripcionExpandida) {
+                    TextButton(
+                        onClick = { descripcionExpandida = !descripcionExpandida },
+                        colors = ButtonDefaults.textButtonColors(contentColor = AzulOscuro),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(if (descripcionExpandida) "Ver menos" else "Ver más", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            if (onEditar != null) {
+                TextButton(
+                    onClick = onEditar, modifier = Modifier.align(Alignment.End)
+                        .semantics { contentDescription = "Editar diagnóstico: ${diagnostico.titulo}" },
+                    colors = ButtonDefaults.textButtonColors(contentColor = AzulOscuro),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Editar diagnóstico", fontWeight = FontWeight.SemiBold)
+                }
             }
         }
-
-        // 3. Línea divisoria inferior
-        HorizontalDivider(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp),
-            thickness = 1.5.dp,
-            color = DivisorHistorial
-        )
     }
 }
 
-@Preview(showBackground = true, showSystemUi = true)
+private fun fechaHistorial(fecha: String): String = runCatching {
+    LocalDate.parse(fecha).format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.forLanguageTag("es")))
+}.getOrDefault(fecha)
+
+@Preview(showBackground = true)
 @Composable
 fun HistorialMedicoScreenPreview() {
-    MaterialTheme {
-        HistorialMedicoScreen(
-            paciente = null,
-            onVolver = {}
-        )
-    }
+    MaterialTheme { HistorialMedicoScreen(paciente = null, onVolver = {}) }
 }

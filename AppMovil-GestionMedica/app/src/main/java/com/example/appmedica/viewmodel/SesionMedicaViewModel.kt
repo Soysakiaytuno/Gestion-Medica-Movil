@@ -9,6 +9,8 @@ import com.example.appmedica.model.PerfilUsuario
 import com.example.appmedica.repository.AlmacenMedico
 import com.example.appmedica.repository.CitaRepository
 import com.example.appmedica.repository.ErrorOperacion
+import com.example.appmedica.repository.HistorialRepository
+import com.example.appmedica.repository.DiagnosticoRepository
 import com.example.appmedica.repository.PacienteRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -23,6 +25,8 @@ class SesionMedicaViewModel(context: Context, perfil: PerfilUsuario) : ViewModel
     private val api by lazy { SupabaseClient.crear() }
     private val almacen = AlmacenMedico(database, { api }, { SupabaseClient.token(perfil.uid) })
     val pacientes = PacienteRepository(almacen)
+    val diagnosticos = DiagnosticoRepository(almacen)
+    val historial = HistorialRepository(almacen.database)
     val citas = CitaRepository(almacen)
     private val mutableEstado = MutableStateFlow(EstadoSincronizacion())
     val estado = mutableEstado.asStateFlow()
