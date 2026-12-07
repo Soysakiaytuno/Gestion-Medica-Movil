@@ -48,7 +48,8 @@ fun InicioScreen(
     onQueryChange: (String) -> Unit,
     irAgregarPaciente: () -> Unit = {},
     irDetallesPaciente: (String) -> Unit = {},
-    irAgenda: () -> Unit = {},
+    irAgendarCita: () -> Unit,
+    irAgenda: () -> Unit,
     irCatalogo: () -> Unit = {},
     irDetalleCita: (String) -> Unit = {},
     irPerfil: () -> Unit = {},
@@ -63,10 +64,13 @@ fun InicioScreen(
             Modifier.widthIn(max = 720.dp).fillMaxSize().testTag("lista_inicio"),
             contentPadding = PaddingValues(bottom = 20.dp)
         ) {
-            item { EncabezadoInicio(nombre, apilar, irAgenda, irCatalogo, irAgregarPaciente, irPerfil) }
+            item { EncabezadoInicio(nombre, apilar, irAgendarCita, irCatalogo, irAgregarPaciente, irPerfil) }
             item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    TituloSeccion("Próxima cita", Modifier.padding(vertical = 10.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        TituloSeccion("Próxima cita", Modifier.weight(1f))
+                        TextButton(onClick = irAgenda) { Text("Ver agenda", color = AzulOscuro) }
+                    }
                     CardProximaCita(resumenCita, apilar, irDetalleCita)
                 }
             }
@@ -115,7 +119,7 @@ private fun TituloSeccion(texto: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun EncabezadoInicio(
-    nombre: String, apilar: Boolean, irAgenda: () -> Unit, irRecetar: () -> Unit,
+    nombre: String, apilar: Boolean, irAgendarCita: () -> Unit, irRecetar: () -> Unit,
     irAgregarPaciente: () -> Unit, irPerfil: () -> Unit
 ) {
     Column(
@@ -148,13 +152,13 @@ private fun EncabezadoInicio(
         Spacer(Modifier.height(12.dp))
         if (apilar) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                AccesoRapido("Agenda de Citas", R.drawable.ic_agenda, irAgenda, horizontal = true)
+                AccesoRapido("Agendar cita", R.drawable.ic_agenda, irAgendarCita, horizontal = true)
                 AccesoRapido("Recetar", R.drawable.ic_recetar, irRecetar, horizontal = true)
                 AccesoRapido("Agregar paciente", R.drawable.ic_agregar_paciente, irAgregarPaciente, horizontal = true)
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AccesoRapido("Agenda de Citas", R.drawable.ic_agenda, irAgenda, Modifier.weight(1f))
+                AccesoRapido("Agendar cita", R.drawable.ic_agenda, irAgendarCita, Modifier.weight(1f))
                 AccesoRapido("Recetar", R.drawable.ic_recetar, irRecetar, Modifier.weight(1f))
                 AccesoRapido("Agregar paciente", R.drawable.ic_agregar_paciente, irAgregarPaciente, Modifier.weight(1f))
             }
@@ -303,6 +307,6 @@ private fun saludoSegunHora(): String = when (LocalTime.now().hour) {
 @Composable
 private fun InicioScreenPreview() {
     MaterialTheme {
-        InicioScreen(query = "", pacientes = emptyList(), onQueryChange = {})
+        InicioScreen(query = "", pacientes = emptyList(), onQueryChange = {}, irAgendarCita = {}, irAgenda = {})
     }
 }

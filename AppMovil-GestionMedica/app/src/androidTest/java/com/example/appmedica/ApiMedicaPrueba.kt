@@ -23,6 +23,8 @@ class ApiMedicaPrueba : SupabaseApi {
     override suspend fun guardarCita(token: String, body: GuardarCitaPeticion) = responder(token, body)
     override suspend fun responderCita(token: String, body: ResponderCitaPeticion) = responder(token, body)
     override suspend fun eliminarCita(token: String, body: EliminarPeticion) = responder(token, body)
+    override suspend fun vincularCuenta(token: String, body: Map<String, String>): CuentaPacienteDto =
+        error("Esta API de prueba solo simula operaciones de pacientes y citas.")
 }
 
 fun pacienteRemoto(id: String = "pac-1", ci: String = "12345678") = PacienteDto(
