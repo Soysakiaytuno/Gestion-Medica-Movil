@@ -36,7 +36,6 @@ class CitasScreenTest {
         ci = "8493021",
         email = "josue@example.com",
         celular = "70012345",
-        diagnosticos = emptyList(),
         fechaNacimiento = LocalDate.of(1999, 5, 14)
     )
 

@@ -63,7 +63,6 @@ class MainActivity : ComponentActivity() {
                     }
 
                     else -> {
-                        // Login y creación de cuenta, antes de tener una sesión
                         AccesoNavigation(
                             estado = estado,
                             onIniciarSesion = authViewModel::iniciarSesion,
@@ -94,7 +93,6 @@ private fun SesionMedica(perfil: PerfilUsuario, cerrarSesion: () -> Unit) {
             SesionMedicaViewModel(context.applicationContext, perfil)
         }
         val sync by sesion.estado.collectAsStateWithLifecycle()
-        // Carga inicial por sesión. Después se consulta al deslizar o guardar cambios.
         LaunchedEffect(sesion) { sesion.actualizar() }
 
         Column(Modifier.fillMaxSize().padding(WindowInsets.statusBars.asPaddingValues())) {
@@ -103,7 +101,8 @@ private fun SesionMedica(perfil: PerfilUsuario, cerrarSesion: () -> Unit) {
                     color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Box(Modifier.weight(1f)) {
-                AppNavigation(sesion.pacientes, sesion.citas, perfil, sync.cargando, sesion::actualizar, cerrarSesion)
+                AppNavigation(sesion.pacientes, sesion.citas, perfil, sesion.historial, sesion.diagnosticos,
+                    sync.cargando, sesion::actualizar, cerrarSesion)
             }
         }
     }

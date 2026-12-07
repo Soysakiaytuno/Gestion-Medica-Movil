@@ -59,7 +59,7 @@ class PacienteRepositoryTest {
             val repo = PacienteRepository(almacen)
             val paciente = Paciente(id = "pac-1", nombre = "Nombre enviado", apellidoPaterno = "Demo",
                 apellidoMaterno = "Prueba", ci = "12345678", email = "pac-1@example.com",
-                celular = "70012345", diagnosticos = emptyList(), fechaNacimiento = LocalDate.of(2000,2,29))
+                celular = "70012345", fechaNacimiento = LocalDate.of(2000,2,29))
             api.fallo = IOException("sin red")
             try { repo.registrar(paciente); fail("Debe fallar sin conexión") } catch (_: IllegalStateException) {}
             assertTrue(repo.pacientes.first().isEmpty())

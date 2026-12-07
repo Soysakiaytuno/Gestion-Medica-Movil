@@ -27,6 +27,8 @@ import com.example.appmedica.data.remote.RetrofitClient
 import com.example.appmedica.model.PerfilUsuario
 import com.example.appmedica.model.RolUsuario
 import com.example.appmedica.repository.CatalogoMedicamentosRepository
+import com.example.appmedica.repository.HistorialRepository
+import com.example.appmedica.repository.DiagnosticoRepository
 import com.example.appmedica.repository.PacienteRepository
 import com.example.appmedica.ui.components.ContenidoActualizable
 import com.example.appmedica.viewmodel.CatalogoMedicamentosEstado
@@ -36,6 +38,7 @@ import com.example.appmedica.ui.screens.HistorialMedicoScreen
 import com.example.appmedica.ui.screens.InicioPacienteScreen
 import com.example.appmedica.ui.screens.InicioScreen
 import com.example.appmedica.ui.screens.PerfilScreen
+import com.example.appmedica.ui.screens.RegistrarDiagnosticoDialog
 import com.example.appmedica.ui.screens.RegistrarPacienteScreen
 import com.example.appmedica.ui.screens.TopBarHistorial
 import com.example.appmedica.ui.theme.AzulPrincipal
@@ -62,12 +65,12 @@ private const val CATALOGO_MEDICAMENTOS = "catalogo_medicamentos"
 
 @Composable
 fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepository, perfil: PerfilUsuario,
+    historialRepository: HistorialRepository, diagnosticosRepository: DiagnosticoRepository,
     actualizando: Boolean = false, onActualizar: () -> Unit = {}, cerrarSesion: () -> Unit = {}) {
     val navController = rememberNavController()
     val esPaciente = perfil.rol == RolUsuario.PACIENTE
     val esMedico = perfil.rol == RolUsuario.MEDICO
     val startDestination = if (esPaciente) INICIO_PACIENTE else INICIO
-    // La clave incluye rol y pacienteId para aislar la agenda ante cambios de perfil
     val agenda: CitasViewModel = viewModel(
         key = "citas-${perfil.uid}-${perfil.rol.name}-${perfil.pacienteId.orEmpty()}"
     ) {
@@ -106,7 +109,9 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                 val paciente by remember(pacienteId) {
                     pacienteId?.let(repository::observarPaciente) ?: flowOf(null)
                 }.collectAsStateWithLifecycle(initialValue = null)
-                val diagnosticos = paciente?.diagnosticos.orEmpty()
+                val diagnosticos by remember(pacienteId) {
+                    pacienteId?.let(diagnosticosRepository::observarPorPaciente) ?: flowOf(emptyList())
+                }.collectAsStateWithLifecycle(initialValue = emptyList())
                 val nombreSaludo = paciente?.nombre?.trim()?.takeIf { it.isNotBlank() }
                     ?: perfil.nombre.trim().ifBlank { "Paciente" }
 
@@ -198,9 +203,9 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
             }
         }
         composable("perfil") {
-            // Pantalla → ViewModel → Repository → DAO → Room (médico: pacienteId null, sin ficha)
-            val datosPaciente: HistorialViewModel = viewModel { HistorialViewModel(repository, perfil.pacienteId) }
-            val paciente by datosPaciente.paciente.collectAsStateWithLifecycle()
+            val paciente by remember(perfil.pacienteId) {
+                perfil.pacienteId?.let(repository::observarPaciente) ?: flowOf(null)
+            }.collectAsStateWithLifecycle(initialValue = null)
             PerfilScreen(
                 perfil = perfil,
                 paciente = paciente,
@@ -217,7 +222,6 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                     onVolver = volver
                 )
             } else {
-                // Mismo buscador que la pantalla de Inicio, con su propia instancia para este formulario
                 val busqueda: BuscarPacienteViewModel = viewModel { BuscarPacienteViewModel(repository) }
                 val consulta by busqueda.query.collectAsStateWithLifecycle()
                 val coincidencias by busqueda.pacientes.collectAsStateWithLifecycle()
@@ -265,6 +269,7 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                 RegistrarPacienteScreen(
                     formulario = estado.formulario,
                     mensajeError = estado.mensajeError,
+                    errores = estado.errores,
                     guardando = estado.guardando,
                     onFormularioChange = registro::actualizarFormulario,
                     onGuardar = {
@@ -306,11 +311,19 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                 val historial: HistorialViewModel = viewModel(
                     key = "historial-${perfil.uid}-${solicitado.orEmpty()}"
                 ) {
-                    HistorialViewModel(repository, solicitado)
+                    HistorialViewModel(historialRepository, diagnosticosRepository, solicitado, esMedico)
                 }
-                val paciente by historial.paciente.collectAsStateWithLifecycle()
+                val datosHistorial by historial.historial.collectAsStateWithLifecycle()
+                val registroDiagnostico by historial.registro.collectAsStateWithLifecycle()
                 ContenidoActualizable(actualizando, onActualizar) {
-                    HistorialMedicoScreen(paciente = paciente, onVolver = volver)
+                    HistorialMedicoScreen(paciente = datosHistorial?.paciente, onVolver = volver,
+                        diagnosticos = datosHistorial?.diagnosticos.orEmpty(),
+                        onAgregarDiagnostico = if (esMedico) historial::abrirRegistro else null,
+                        onEditarDiagnostico = if (esMedico) historial::abrirEdicion else null)
+                }
+                if (esMedico && registroDiagnostico.abierto) {
+                    RegistrarDiagnosticoDialog(registroDiagnostico, historial::actualizarFormulario,
+                        historial::guardarDiagnostico, historial::cerrarRegistro)
                 }
             }
         }
