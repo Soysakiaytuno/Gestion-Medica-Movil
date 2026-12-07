@@ -44,14 +44,14 @@ class InicioMedicoTest {
 
     @After fun cerrar() { db.close() }
 
-    private fun inicio(sinPacientes: Boolean = false, compacto: Boolean = false) {
+    private fun inicio(sinPacientes: Boolean = false, compacto: Boolean = false, nombre: String = "Dra. Ruiz") {
         api.respuesta = DatosMedicosDto(if (sinPacientes) emptyList() else listOf(paciente), emptyList())
         runBlocking { almacen.actualizar() }
         val pacientes = PacienteRepository(almacen)
         val citas = CitaRepository(almacen)
         val historial = HistorialRepository(db)
         val diagnosticos = DiagnosticoRepository(almacen)
-        val perfil = PerfilUsuario("medico", "Dra. Ruiz", "demo@example.org", RolUsuario.MEDICO, true)
+        val perfil = PerfilUsuario("medico", nombre, "demo@example.org", RolUsuario.MEDICO, true)
         compose.setContent {
             MaterialTheme {
                 if (compacto) {
@@ -71,6 +71,20 @@ class InicioMedicoTest {
     }
 
     private fun volver() = compose.onNodeWithContentDescription("Volver").performClick()
+
+    @Test fun encabezadoSimplificadoYAgendaConservanSeparacionesDeDoceDp() {
+        inicio()
+        compose.onNodeWithText("Dr. Ruiz").assertIsDisplayed()
+        compose.onNodeWithText("Gestión Médica").assertDoesNotExist()
+        val encabezado = compose.onNodeWithTag("encabezado_medico").fetchSemanticsNode().boundsInRoot
+        val fila = compose.onNodeWithTag("fila_proxima_cita").fetchSemanticsNode().boundsInRoot
+        val tarjeta = compose.onNodeWithTag("tarjeta_proxima_cita").fetchSemanticsNode().boundsInRoot
+        val espacio = with(compose.density) { 12.dp.toPx() }
+        assertEquals(espacio, fila.top - encabezado.bottom, 1f)
+        assertEquals(espacio, tarjeta.top - fila.bottom, 1f)
+        val agenda = compose.onNodeWithText("Ver agenda").fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertTrue(agenda.height >= with(compose.density) { 48.dp.toPx() })
+    }
 
     @Test fun crearDesdeInicioGuardaYAbreElDetalleDeLaProximaCita() {
         inicio()
@@ -115,7 +129,8 @@ class InicioMedicoTest {
     }
 
     @Test fun filtraPorNombreYAbreHistorialConLetraGrande() {
-        inicio(compacto = true)
+        inicio(compacto = true, nombre = "Dr. Alejandro Fernando Rodríguez Villarroel")
+        enInicio("Dr. Alejandro Fernando Rodríguez Villarroel")
         enInicio("Ana Ríos")
         compose.onNodeWithText("AR", useUnmergedTree = true).assertExists()
         enInicio("Buscar nombre")
@@ -139,7 +154,7 @@ class InicioMedicoTest {
         compose.onNodeWithText("Recetar").performClick()
         compose.onNodeWithText("Catálogo openFDA").assertIsDisplayed()
         volver()
-        compose.onNodeWithText("Agregar paciente").performClick()
+        compose.onNodeWithText("Agregar\npaciente").performClick()
         compose.onNodeWithText("Guardar Paciente").assertExists()
         volver()
         enInicio("Agendar cita")
