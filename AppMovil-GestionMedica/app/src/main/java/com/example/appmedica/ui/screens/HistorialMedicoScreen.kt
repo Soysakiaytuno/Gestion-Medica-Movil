@@ -583,3 +583,81 @@ private fun fechaHistorial(fecha: String): String = runCatching {
 fun HistorialMedicoScreenPreview() {
     MaterialTheme { HistorialMedicoScreen(paciente = null, onVolver = {}) }
 }
+
+private fun pacientePreview() = Paciente(
+    id = "pac-preview-1",
+    nombre = "Lucía",
+    apellidoPaterno = "Fernández",
+    apellidoMaterno = "Vargas",
+    ci = "8451230",
+    email = "lucia.fernandez@ejemplo.com",
+    celular = "71234567",
+    fechaNacimiento = LocalDate.of(1994, 6, 18)
+)
+
+private fun diagnosticosPreview() = listOf(
+    Diagnostico(
+        id = "diag-2",
+        fecha = "2026-11-28",
+        titulo = "Control de hipertensión arterial",
+        descripcion = "Paciente acude a control periódico con presión arterial estabilizada en 120/78 mmHg. Se mantiene esquema actual de losartán 50 mg cada 24 horas, se refuerza dieta hiposódica, actividad física moderada de 30 minutos diarios y control de laboratorio en cuatro semanas.",
+        version = 2
+    ),
+    Diagnostico(
+        id = "diag-1",
+        fecha = "2026-10-12",
+        titulo = "Evaluación clínica inicial",
+        descripcion = "Consulta general por cefalea ocasional. Examen físico sin hallazgos agudos.",
+        version = 1
+    )
+)
+
+@Preview(showBackground = true, showSystemUi = true, name = "Medico con historial")
+@Composable
+fun HistorialMedicoDoctorPreview() {
+    MaterialTheme {
+        HistorialMedicoScreen(
+            paciente = pacientePreview(),
+            onVolver = {},
+            onAgregarDiagnostico = {},
+            onEditarDiagnostico = {},
+            diagnosticos = diagnosticosPreview()
+        )
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true, name = "Paciente solo lectura")
+@Composable
+fun HistorialMedicoPacienteSoloLecturaPreview() {
+    MaterialTheme {
+        HistorialMedicoScreen(
+            paciente = pacientePreview(),
+            onVolver = {},
+            diagnosticos = diagnosticosPreview()
+        )
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true, name = "Historial vacio")
+@Composable
+fun HistorialMedicoVacioPreview() {
+    MaterialTheme {
+        HistorialMedicoScreen(
+            paciente = pacientePreview(),
+            onVolver = {},
+            onAgregarDiagnostico = {},
+            diagnosticos = emptyList()
+        )
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true, name = "Paciente no encontrado")
+@Composable
+fun HistorialMedicoPacienteNuloPreview() {
+    MaterialTheme {
+        HistorialMedicoScreen(
+            paciente = null,
+            onVolver = {}
+        )
+    }
+}
