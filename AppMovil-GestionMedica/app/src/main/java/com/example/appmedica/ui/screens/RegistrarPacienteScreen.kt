@@ -10,38 +10,36 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.appmedica.ui.components.BotonVolver
-import com.example.appmedica.ui.theme.AzulClaro
-import com.example.appmedica.ui.theme.AzulOscuro
+import com.example.appmedica.ui.components.FormaCampoFormulario
+import com.example.appmedica.ui.components.coloresCampoFormulario
+import com.example.appmedica.ui.components.esquemaColorFormularioUnificado
 import com.example.appmedica.ui.theme.AzulPrincipal
 import com.example.appmedica.ui.theme.FondoBlanco
 import com.example.appmedica.ui.theme.TextoError
-import com.example.appmedica.ui.theme.TextoOscuro
-import com.example.appmedica.ui.theme.AzulPildora
 import com.example.appmedica.viewmodel.RegistroPacienteFormulario
 import com.example.appmedica.viewmodel.RegistroPacienteErrores
 
@@ -56,35 +54,41 @@ fun RegistrarPacienteScreen(
     onVolver: () -> Unit,
     errores: RegistroPacienteErrores = RegistroPacienteErrores()
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        "Registrar Paciente",
-                        color = FondoBlanco,
-                        fontWeight = FontWeight.Bold
+    MaterialTheme(colorScheme = esquemaColorFormularioUnificado()) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            "Registrar Paciente",
+                            color = FondoBlanco,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    navigationIcon = { BotonVolver(onClick = onVolver, modifier = Modifier.padding(start = 8.dp)) },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = AzulPrincipal,
+                        titleContentColor = FondoBlanco
                     )
-                },
-                navigationIcon = { BotonVolver(onClick = onVolver, modifier = Modifier.padding(start = 8.dp)) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AzulPrincipal)
+                )
+            },
+            containerColor = FondoBlanco
+        ) { paddingValues ->
+
+            FormularioPaciente(
+                modifier = Modifier
+                    .padding(paddingValues)
+                    .consumeWindowInsets(paddingValues)
+                    .imePadding(),
+                formulario = formulario,
+                errores = errores,
+                mensajeError = mensajeError,
+                guardando = guardando,
+                onFormularioChange = onFormularioChange,
+                onGuardar = onGuardar,
+                onCancelar = onVolver
             )
         }
-    ) { paddingValues ->
-
-        FormularioPaciente(
-            modifier = Modifier
-                .padding(paddingValues)
-                .consumeWindowInsets(paddingValues)
-                .imePadding(),
-            formulario = formulario,
-            errores = errores,
-            mensajeError = mensajeError,
-            guardando = guardando,
-            onFormularioChange = onFormularioChange,
-            onGuardar = onGuardar,
-            onCancelar = onVolver
-        )
     }
 }
 
@@ -157,7 +161,10 @@ private fun FormularioPaciente(
                     onGuardar()
                 },
                 enabled = !guardando,
-                colors = ButtonDefaults.buttonColors(containerColor = AzulOscuro),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AzulPrincipal,
+                    contentColor = FondoBlanco
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Guardar Paciente", color = FondoBlanco)
@@ -170,7 +177,7 @@ private fun FormularioPaciente(
                     focus.clearFocus()
                     onCancelar()
                 },
-                border = BorderStroke(1.dp, AzulPildora),
+                border = BorderStroke(1.dp, AzulPrincipal),
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = FondoBlanco,
                     contentColor = AzulPrincipal
@@ -193,7 +200,7 @@ private fun CampoPersonalizado(
 ) {
     val focus = LocalFocusManager.current
     val accion = if (tipoTeclado == KeyboardType.Phone) ImeAction.Done else ImeAction.Next
-    TextField(
+    OutlinedTextField(
         value = valor,
         onValueChange = onValorCambiado,
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
@@ -202,18 +209,29 @@ private fun CampoPersonalizado(
         supportingText = if (error != null) ({ Text(error) }) else null,
         keyboardOptions = KeyboardOptions(keyboardType = tipoTeclado, imeAction = accion),
         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = AzulClaro,
-            unfocusedContainerColor = AzulClaro,
-            focusedTextColor = TextoOscuro,
-            unfocusedTextColor = TextoOscuro,
-            focusedLabelColor = AzulOscuro,
-            unfocusedLabelColor = AzulPrincipal,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            cursorColor = AzulPrincipal
-        ),
-        shape = RoundedCornerShape(12.dp),
+        colors = coloresCampoFormulario(),
+        shape = FormaCampoFormulario,
         singleLine = true
+    )
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun RegistrarPacienteScreenPreview() {
+    RegistrarPacienteScreen(
+        formulario = RegistroPacienteFormulario(
+            nombre = "Lucía",
+            apellidoPaterno = "Fernández",
+            apellidoMaterno = "Vargas",
+            ci = "8451230",
+            fechaNacimiento = "1994-06-18",
+            email = "lucia.fernandez@ejemplo.com",
+            celular = "71234567"
+        ),
+        mensajeError = "",
+        guardando = false,
+        onFormularioChange = {},
+        onGuardar = {},
+        onVolver = {}
     )
 }
