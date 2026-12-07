@@ -34,7 +34,7 @@ class DetalleCitaVisualTest {
     private fun mostrar(rol: RolUsuario) {
         compose.setContent {
             DetalleCitaScreen(cita.id, DetalleCitaDatos(cita, cargando = false), listOf(paciente),
-                CitasEstado(rol, paciente.id), {}, {}, {}, {})
+                CitasEstado(rol, paciente.id), {}, { _, _ -> }, {}, {})
         }
         compose.onNodeWithText("Ana López").assertIsDisplayed()
         val etapa = InstrumentationRegistry.getArguments().getString("captura", "despues")

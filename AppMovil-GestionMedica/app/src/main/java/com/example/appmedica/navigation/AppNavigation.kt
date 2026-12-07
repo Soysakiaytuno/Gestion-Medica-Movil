@@ -248,7 +248,9 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                             navController.navigate("formulario_cita") { launchSingleTop = true }
                         }
                     },
-                    onResponder = { agenda.responder(id, it) },
+                    onResponder = { respuesta, justificativo ->
+                        agenda.responder(id, respuesta, justificativo)
+                    },
                     onEliminar = {
                         if (esMedico) {
                             agenda.eliminar(id) { if (navController.currentBackStackEntry == entrada) volver() }

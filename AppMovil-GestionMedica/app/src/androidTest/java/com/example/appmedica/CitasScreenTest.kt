@@ -148,7 +148,7 @@ class CitasScreenTest {
                 pacientes = listOf(pacientePrueba),
                 estado = estado,
                 onEditar = {},
-                onResponder = { respuestas.add(it) },
+                onResponder = { respuesta, _ -> respuestas.add(respuesta) },
                 onEliminar = {},
                 onVolver = {}
             )
@@ -194,7 +194,7 @@ class CitasScreenTest {
                 pacientes = listOf(pacientePrueba),
                 estado = estado,
                 onEditar = {},
-                onResponder = {},
+                onResponder = { _, _ -> },
                 onEliminar = {},
                 onVolver = {}
             )
@@ -214,7 +214,7 @@ class CitasScreenTest {
         val cita = Cita("aceptada", "pac-1", "2026-12-24", "09:30", "Control", EstadoCita.ACEPTADA)
         compose.setContent {
             DetalleCitaScreen(cita.id, DetalleCitaDatos(cita, cargando = false), listOf(pacientePrueba),
-                CitasEstado(RolUsuario.MEDICO), {}, {}, { eliminaciones++ }, {})
+                CitasEstado(RolUsuario.MEDICO), {}, { _, _ -> }, { eliminaciones++ }, {})
         }
         compose.onNodeWithContentDescription("Editar cita").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Eliminar cita").performClick()
