@@ -1,6 +1,7 @@
 package com.example.appmedica.ui.screens
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -37,7 +38,6 @@ import com.example.appmedica.viewmodel.ResumenProxima
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
@@ -66,12 +66,28 @@ fun InicioScreen(
         ) {
             item { EncabezadoInicio(nombre, apilar, irAgendarCita, irCatalogo, irAgregarPaciente, irPerfil) }
             item {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 8.dp)) {
+                    Row(Modifier.fillMaxWidth().testTag("fila_proxima_cita"), verticalAlignment = Alignment.CenterVertically) {
                         TituloSeccion("Próxima cita", Modifier.weight(1f))
-                        TextButton(onClick = irAgenda) { Text("Ver agenda", color = AzulOscuro) }
+                        OutlinedButton(
+                            onClick = irAgenda,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, AzulPrincipal),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = FondoBlanco, contentColor = AzulPrincipal
+                            ),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Icon(painterResource(R.drawable.ic_agenda), null, Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Ver agenda", style = MaterialTheme.typography.labelMedium)
+                        }
                     }
-                    CardProximaCita(resumenCita, apilar, irDetalleCita)
+                    Spacer(Modifier.height(12.dp))
+                    Box(Modifier.testTag("tarjeta_proxima_cita")) {
+                        CardProximaCita(resumenCita, apilar, irDetalleCita)
+                    }
                 }
             }
             item {
@@ -123,44 +139,30 @@ private fun EncabezadoInicio(
     irAgregarPaciente: () -> Unit, irPerfil: () -> Unit
 ) {
     Column(
-        Modifier.fillMaxWidth().background(AzulPrincipal, RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
+        Modifier.fillMaxWidth().testTag("encabezado_medico")
+            .background(AzulPrincipal, RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
             .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(painterResource(R.drawable.ic_cruz_medica), null, Modifier.size(24.dp), tint = AzulClaro)
-            Text("Gestión Médica", color = FondoBlanco, style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(fechaDeHoy(), color = FondoBlanco, style = MaterialTheme.typography.bodySmall)
-                val nombreMedico = nombre.trim()
-                val saludo = when {
-                    nombreMedico.isEmpty() -> saludoSegunHora()
-                    nombreMedico.startsWith("Dr.", true) || nombreMedico.startsWith("Dra.", true) ->
-                        "${saludoSegunHora()}, $nombreMedico"
-                    else -> "${saludoSegunHora()}, Dr. $nombreMedico"
-                }
-                Text(saludo, color = FondoBlanco, style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold)
-            }
+            val nombreMedico = nombre.trim().replace(Regex("^(?:(?:Dr|Dra)\\.?(?:\\s+|$))+", RegexOption.IGNORE_CASE), "").trim()
+            Text("Dr. $nombreMedico".trimEnd(), Modifier.weight(1f), color = FondoBlanco,
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             IconButton(onClick = irPerfil, modifier = Modifier.size(48.dp).background(FondoBlanco, CircleShape)) {
                 Icon(Icons.Outlined.Person, "Perfil del médico", Modifier.size(30.dp), tint = AzulPrincipal)
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(20.dp))
         if (apilar) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 AccesoRapido("Agendar cita", R.drawable.ic_agenda, irAgendarCita, horizontal = true)
                 AccesoRapido("Recetar", R.drawable.ic_recetar, irRecetar, horizontal = true)
-                AccesoRapido("Agregar paciente", R.drawable.ic_agregar_paciente, irAgregarPaciente, horizontal = true)
+                AccesoRapido("Agregar\npaciente", R.drawable.ic_agregar_paciente, irAgregarPaciente, horizontal = true)
             }
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 AccesoRapido("Agendar cita", R.drawable.ic_agenda, irAgendarCita, Modifier.weight(1f))
                 AccesoRapido("Recetar", R.drawable.ic_recetar, irRecetar, Modifier.weight(1f))
-                AccesoRapido("Agregar paciente", R.drawable.ic_agregar_paciente, irAgregarPaciente, Modifier.weight(1f))
+                AccesoRapido("Agregar\npaciente", R.drawable.ic_agregar_paciente, irAgregarPaciente, Modifier.weight(1f))
             }
         }
     }
@@ -181,15 +183,16 @@ private fun AccesoRapido(
         }
     }
     if (horizontal) {
-        Row(accion.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Row(accion.fillMaxWidth().heightIn(min = 56.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             imagen()
             Text(texto, color = FondoBlanco, style = MaterialTheme.typography.bodyMedium)
         }
     } else {
-        Column(accion, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(accion, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             imagen()
-            Text(texto, color = FondoBlanco, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            Text(texto, Modifier.heightIn(min = 44.dp), color = FondoBlanco,
+                style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         }
     }
 }
@@ -272,7 +275,6 @@ private fun BotonHistorial(abrir: () -> Unit, modifier: Modifier = Modifier) {
     ) { Text("Más detalles", style = MaterialTheme.typography.labelLarge) }
 }
 
-// ---------- Utilidades de fecha y saludo ----------
 /** "08:30" → "8:30" */
 private fun horaCorta(hora: String): String = runCatching {
     LocalTime.parse(hora).format(DateTimeFormatter.ofPattern("H:mm"))
@@ -284,24 +286,6 @@ private fun fechaCorta(fecha: String): String = runCatching {
         .format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("es")))
         .replace(".", "")
 }.getOrDefault(fecha)
-
-/** Ejemplo: "Lunes, 15 de Septiembre 2026" */
-private fun fechaDeHoy(): String {
-    val es = Locale.forLanguageTag("es")
-    val hoy = LocalDate.now()
-    val dia = hoy.dayOfWeek.getDisplayName(TextStyle.FULL, es)
-        .replaceFirstChar { it.uppercase() }
-    val mes = hoy.month.getDisplayName(TextStyle.FULL, es)
-        .replaceFirstChar { it.uppercase() }
-    return "$dia, ${hoy.dayOfMonth} de $mes ${hoy.year}"
-}
-
-/** "Buen día" (5–11 h), "Buenas tardes" (12–18 h) o "Buenas noches" */
-private fun saludoSegunHora(): String = when (LocalTime.now().hour) {
-    in 5..11 -> "Buen día"
-    in 12..18 -> "Buenas tardes"
-    else -> "Buenas noches"
-}
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable

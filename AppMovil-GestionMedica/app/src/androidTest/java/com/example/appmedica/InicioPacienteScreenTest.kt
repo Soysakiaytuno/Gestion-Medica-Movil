@@ -56,7 +56,7 @@ class InicioPacienteScreenTest {
         compose.onNodeWithText("Aún no tienes diagnósticos registrados.").assertIsDisplayed()
         compose.onNodeWithText("Ver historial completo").assertIsDisplayed()
 
-        compose.onNodeWithText("Agregar paciente").assertDoesNotExist()
+        compose.onNodeWithText("Agregar\npaciente").assertDoesNotExist()
         compose.onNodeWithText("Recetar").assertDoesNotExist()
         compose.onNodeWithText("Agendar cita").assertDoesNotExist()
         compose.onNodeWithText("Ver agenda").assertDoesNotExist()
