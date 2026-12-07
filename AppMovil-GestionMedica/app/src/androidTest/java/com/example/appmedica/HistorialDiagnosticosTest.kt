@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
@@ -14,6 +15,8 @@ import com.example.appmedica.repository.*
 import com.example.appmedica.ui.screens.HistorialMedicoScreen
 import com.example.appmedica.ui.screens.RegistrarDiagnosticoDialog
 import com.example.appmedica.viewmodel.HistorialViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -25,6 +28,7 @@ class HistorialDiagnosticosTest {
     @Test fun medicoRegistraDosVisitasYRoomConservaElHistorialAlRecargar() {
         val db = Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,
             AppDatabase::class.java).build()
+        var viewModel: HistorialViewModel? = null
         try {
             val api = ApiMedicaPrueba()
             var ficha = pacienteRemoto()
@@ -47,6 +51,7 @@ class HistorialDiagnosticosTest {
             val almacen = AlmacenMedico(db, { api }, { "token" })
             runBlocking { almacen.actualizar() }
             val vm = HistorialViewModel(PacienteRepository(almacen), ficha.id, esMedico = true)
+            viewModel = vm
             compose.setContent {
                 MaterialTheme {
                     val paciente by vm.paciente.collectAsStateWithLifecycle()
@@ -87,17 +92,22 @@ class HistorialDiagnosticosTest {
             assertEquals("Seguimiento corregido", vm.paciente.value!!.diagnosticos.first().titulo)
             assertEquals("Evaluación corregida", vm.paciente.value!!.diagnosticos.first().descripcion)
             assertEquals("Visita inicial", vm.paciente.value!!.diagnosticos.last().titulo)
-        } finally { db.close() }
+        } finally {
+            runBlocking { viewModel?.viewModelScope?.coroutineContext?.get(Job)?.cancelAndJoin() }
+            db.close()
+        }
     }
     @Test fun pacienteConsultaHistorialSinAccionesDeEscritura() {
         val db = Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,
             AppDatabase::class.java).build()
+        var viewModel: HistorialViewModel? = null
         try {
             val api = ApiMedicaPrueba()
             val vm = HistorialViewModel(PacienteRepository(AlmacenMedico(db, { api }, { "token" })), "p")
             val diagnostico = Diagnostico(fecha = "2026-01-01", titulo = "Control", descripcion = "Consulta")
             val ficha = com.example.appmedica.model.Paciente("p", "Ana", "López", "", "12345678",
                 "ana@example.com", "70000000", listOf(diagnostico), java.time.LocalDate.of(2000, 1, 1))
+            viewModel = vm
             compose.setContent { MaterialTheme { HistorialMedicoScreen(ficha, {}) } }
             compose.onNodeWithText("Control").assertExists()
             compose.onNodeWithText("Editar diagnóstico").assertDoesNotExist()
@@ -110,7 +120,10 @@ class HistorialDiagnosticosTest {
                 assertFalse(vm.registro.value.abierto)
                 assertNull(api.ultimaPeticion)
             }
-        } finally { db.close() }
+        } finally {
+            runBlocking { viewModel?.viewModelScope?.coroutineContext?.get(Job)?.cancelAndJoin() }
+            db.close()
+        }
     }
 
     private fun capturarSiSeSolicita(nombre: String) {

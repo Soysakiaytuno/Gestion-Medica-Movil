@@ -12,11 +12,17 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -167,6 +173,8 @@ fun SeccionVistaPreviaPaciente(paciente: Paciente, totalConsultas: Int) {
 
 @Composable
 fun ItemDiagnosticoCard(diagnostico: Diagnostico, onEditar: (() -> Unit)? = null) {
+    var descripcionExpandida by rememberSaveable(diagnostico.id, diagnostico.descripcion) { mutableStateOf(false) }
+    var descripcionRecortada by remember(diagnostico.id, diagnostico.descripcion) { mutableStateOf(false) }
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.outlinedCardColors(containerColor = FondoBlanco),
@@ -190,7 +198,21 @@ fun ItemDiagnosticoCard(diagnostico: Diagnostico, onEditar: (() -> Unit)? = null
                 Text("DETALLE DE LA CONSULTA", color = AzulMedio,
                     style = MaterialTheme.typography.labelSmall, letterSpacing = .8.sp)
                 Text(diagnostico.descripcion, color = TextoOscuro,
-                    style = MaterialTheme.typography.bodyLarge, lineHeight = 25.sp)
+                    style = MaterialTheme.typography.bodyLarge, lineHeight = 25.sp,
+                    maxLines = if (descripcionExpandida) Int.MAX_VALUE else 4,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { resultado ->
+                        if (!descripcionExpandida) descripcionRecortada = resultado.hasVisualOverflow
+                    })
+                if (descripcionRecortada || descripcionExpandida) {
+                    TextButton(
+                        onClick = { descripcionExpandida = !descripcionExpandida },
+                        colors = ButtonDefaults.textButtonColors(contentColor = AzulOscuro),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(if (descripcionExpandida) "Ver menos" else "Ver más", fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
             if (onEditar != null) {
                 TextButton(
