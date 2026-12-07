@@ -71,6 +71,10 @@ class HistorialDiagnosticosTest {
             runBlocking { almacen.actualizar() }
             compose.waitUntil(10000) { vm.paciente.value?.diagnosticos?.size == 2 }
             assertEquals(listOf("Seguimiento", "Visita inicial"), vm.paciente.value!!.diagnosticos.map { it.titulo })
+            compose.onNodeWithText("CI: ${ficha.ci}").performScrollTo()
+            capturarSiSeSolicita("historial-medico")
+            compose.onNodeWithText("Seguimiento").performScrollTo()
+            capturarSiSeSolicita("historial-atencion")
             compose.onNodeWithContentDescription("Editar diagnóstico: Seguimiento").performScrollTo().performClick()
             compose.onNodeWithText("Título del diagnóstico").assertTextContains("Seguimiento")
             compose.onNodeWithText("Título del diagnóstico").performTextReplacement("Seguimiento corregido")
@@ -98,6 +102,7 @@ class HistorialDiagnosticosTest {
             compose.onNodeWithText("Control").assertExists()
             compose.onNodeWithText("Editar diagnóstico").assertDoesNotExist()
             compose.onNodeWithText("Registrar diagnóstico").assertDoesNotExist()
+            capturarSiSeSolicita("historial-paciente")
             compose.runOnIdle {
                 vm.abrirRegistro()
                 vm.abrirEdicion(diagnostico)
