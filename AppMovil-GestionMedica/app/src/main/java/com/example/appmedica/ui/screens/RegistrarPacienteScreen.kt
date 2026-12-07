@@ -43,6 +43,7 @@ import com.example.appmedica.ui.theme.TextoError
 import com.example.appmedica.ui.theme.TextoOscuro
 import com.example.appmedica.ui.theme.AzulPildora
 import com.example.appmedica.viewmodel.RegistroPacienteFormulario
+import com.example.appmedica.viewmodel.RegistroPacienteErrores
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,7 +53,8 @@ fun RegistrarPacienteScreen(
     guardando: Boolean,
     onFormularioChange: ((RegistroPacienteFormulario) -> RegistroPacienteFormulario) -> Unit,
     onGuardar: () -> Unit,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    errores: RegistroPacienteErrores = RegistroPacienteErrores()
 ) {
     Scaffold(
         topBar = {
@@ -76,6 +78,7 @@ fun RegistrarPacienteScreen(
                 .consumeWindowInsets(paddingValues)
                 .imePadding(),
             formulario = formulario,
+            errores = errores,
             mensajeError = mensajeError,
             guardando = guardando,
             onFormularioChange = onFormularioChange,
@@ -89,6 +92,7 @@ fun RegistrarPacienteScreen(
 private fun FormularioPaciente(
     modifier: Modifier = Modifier,
     formulario: RegistroPacienteFormulario,
+    errores: RegistroPacienteErrores,
     mensajeError: String,
     guardando: Boolean,
     onFormularioChange: ((RegistroPacienteFormulario) -> RegistroPacienteFormulario) -> Unit,
@@ -111,25 +115,25 @@ private fun FormularioPaciente(
         ) {
             Spacer(modifier = Modifier.height(24.dp))
 
-            CampoPersonalizado("Nombre:", formulario.nombre) { valor ->
+            CampoPersonalizado("Nombre:", formulario.nombre, error = errores.nombre) { valor ->
                 onFormularioChange { it.copy(nombre = valor) }
             }
-            CampoPersonalizado("Primer apellido:", formulario.apellidoPaterno) { valor ->
+            CampoPersonalizado("Primer apellido:", formulario.apellidoPaterno, error = errores.apellidoPaterno) { valor ->
                 onFormularioChange { it.copy(apellidoPaterno = valor) }
             }
             CampoPersonalizado("Segundo apellido (opcional):", formulario.apellidoMaterno) { valor ->
                 onFormularioChange { it.copy(apellidoMaterno = valor) }
             }
-            CampoPersonalizado("CI (7 u 8 dígitos):", formulario.ci, KeyboardType.Number) { valor ->
+            CampoPersonalizado("CI (7 u 8 dígitos):", formulario.ci, KeyboardType.Number, errores.ci) { valor ->
                 onFormularioChange { it.copy(ci = valor) }
             }
-            CampoPersonalizado("Fecha Nacimiento (AAAA-MM-DD):", formulario.fechaNacimiento) { valor ->
+            CampoPersonalizado("Fecha Nacimiento (AAAA-MM-DD):", formulario.fechaNacimiento, error = errores.fechaNacimiento) { valor ->
                 onFormularioChange { it.copy(fechaNacimiento = valor) }
             }
-            CampoPersonalizado("Email:", formulario.email, KeyboardType.Email) { valor ->
+            CampoPersonalizado("Email:", formulario.email, KeyboardType.Email, errores.email) { valor ->
                 onFormularioChange { it.copy(email = valor) }
             }
-            CampoPersonalizado("Celular (mínimo 8 dígitos):", formulario.celular, KeyboardType.Phone) { valor ->
+            CampoPersonalizado("Celular (mínimo 8 dígitos):", formulario.celular, KeyboardType.Phone, errores.celular) { valor ->
                 onFormularioChange { it.copy(celular = valor) }
             }
 
@@ -186,6 +190,7 @@ private fun CampoPersonalizado(
     etiqueta: String,
     valor: String,
     tipoTeclado: KeyboardType = KeyboardType.Text,
+    error: String? = null,
     onValorCambiado: (String) -> Unit
 ) {
     val focus = LocalFocusManager.current
@@ -195,6 +200,8 @@ private fun CampoPersonalizado(
         onValueChange = onValorCambiado,
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
         label = { Text(etiqueta) },
+        isError = error != null,
+        supportingText = if (error != null) ({ Text(error) }) else null,
         keyboardOptions = KeyboardOptions(keyboardType = tipoTeclado, imeAction = accion),
         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
         colors = TextFieldDefaults.colors(

@@ -63,7 +63,8 @@ class FlujoPacientesTest {
                     AppNavigation(pacientes, citas, perfil)
                 } else {
                     RegistrarPacienteScreen(estado.formulario, estado.mensajeError, estado.guardando,
-                        registro::actualizarFormulario, { registro.guardar { registrado = true } }, {})
+                        registro::actualizarFormulario, { registro.guardar { registrado = true } }, {},
+                        errores = estado.errores)
                 }
             }
         }
@@ -82,10 +83,58 @@ class FlujoPacientesTest {
         compose.setContent {
             val estado by registro.estado.collectAsStateWithLifecycle()
             RegistrarPacienteScreen(estado.formulario, estado.mensajeError, estado.guardando,
-                registro::actualizarFormulario, { registro.guardar {} }, {})
+                registro::actualizarFormulario, { registro.guardar {} }, {}, errores = estado.errores)
         }
         compose.onNodeWithText("Guardar Paciente").performClick()
-        esperarTexto("Completa todos los campos obligatorios.")
+        val mensajes = listOf(
+            "El nombre es obligatorio.", "El primer apellido es obligatorio.",
+            "El CI es obligatorio.", "La fecha de nacimiento es obligatoria.",
+            "El email es obligatorio.", "El celular es obligatorio."
+        )
+        mensajes.forEach { compose.onNodeWithText(it).assertExists() }
+        org.junit.Assert.assertFalse(registro.estado.value.guardando)
+        org.junit.Assert.assertTrue(runBlocking { pacientes.pacientes.first() }.isEmpty())
+    }
+
+    @Test fun muestraTodosLosFormatosInvalidosYActualizaSoloLosErroresCorregidos() {
+        registro.actualizarFormulario {
+            RegistroPacienteFormulario("Ana", "Perez", "", "12a", "2026-02-30", "correo", "abc")
+        }
+        compose.setContent {
+            val estado by registro.estado.collectAsStateWithLifecycle()
+            RegistrarPacienteScreen(estado.formulario, estado.mensajeError, estado.guardando,
+                registro::actualizarFormulario, { registro.guardar {} }, {}, errores = estado.errores)
+        }
+        compose.onNodeWithText("Guardar Paciente").performClick()
+        listOf(
+            "El CI debe tener 7 u 8 dígitos, sin signos ni espacios internos.",
+            "Formato de fecha inválido. Usa AAAA-MM-DD (ej. 2006-05-29).",
+            "El formato del email no es válido (ej. nombre@correo.com).",
+            "El celular debe tener al menos 8 dígitos, sin signos ni espacios internos."
+        ).forEach { compose.onNodeWithText(it).assertExists() }
+        compose.runOnIdle { registro.actualizarFormulario { it.copy(ci = "01234567") } }
+        compose.onNodeWithText("El CI debe tener 7 u 8 dígitos, sin signos ni espacios internos.")
+            .assertDoesNotExist()
+        compose.onNodeWithText("El formato del email no es válido (ej. nombre@correo.com).")
+            .assertExists()
+        org.junit.Assert.assertTrue(runBlocking { pacientes.pacientes.first() }.isEmpty())
+        compose.runOnIdle {
+            registro.actualizarFormulario {
+                it.copy(fechaNacimiento = "2000-02-29", email = "ana@example.com", celular = "70012345")
+            }
+            org.junit.Assert.assertFalse(registro.estado.value.errores.hayErrores)
+        }
+    }
+
+    @Test fun rechazaFechaFuturaJuntoConOtrosErrores() {
+        registro.actualizarFormulario {
+            it.copy(fechaNacimiento = java.time.LocalDate.now().plusDays(1).toString())
+        }
+        registro.guardar { error("No debe guardar un formulario inválido") }
+        val errores = registro.estado.value.errores
+        org.junit.Assert.assertEquals("La fecha de nacimiento no puede ser futura.", errores.fechaNacimiento)
+        org.junit.Assert.assertNotNull(errores.nombre)
+        org.junit.Assert.assertNotNull(errores.email)
         org.junit.Assert.assertTrue(runBlocking { pacientes.pacientes.first() }.isEmpty())
     }
 

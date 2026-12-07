@@ -265,6 +265,7 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                 RegistrarPacienteScreen(
                     formulario = estado.formulario,
                     mensajeError = estado.mensajeError,
+                    errores = estado.errores,
                     guardando = estado.guardando,
                     onFormularioChange = registro::actualizarFormulario,
                     onGuardar = {

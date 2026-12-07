@@ -23,6 +23,10 @@ class ApiMedicaPrueba : SupabaseApi {
     override suspend fun guardarCita(token: String, body: GuardarCitaPeticion) = responder(token, body)
     override suspend fun responderCita(token: String, body: ResponderCitaPeticion) = responder(token, body)
     override suspend fun eliminarCita(token: String, body: EliminarPeticion) = responder(token, body)
+    override suspend fun vincularCuenta(token: String, body: Map<String, String>): CuentaPacienteDto {
+        responder(token, body)
+        error("Vinculación de cuenta no configurada en esta prueba.")
+    }
 }
 
 fun pacienteRemoto(id: String = "pac-1", ci: String = "12345678") = PacienteDto(
