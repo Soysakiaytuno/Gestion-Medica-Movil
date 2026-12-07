@@ -39,6 +39,11 @@ fun PerfilScreen(
     cerrarSesion: () -> Unit,
     volver: () -> Unit
 ) {
+    if (perfil.rol == RolUsuario.MEDICO) {
+        PerfilMedicoScreen(perfil = perfil, cerrarSesion = cerrarSesion, volver = volver)
+        return
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -66,13 +71,8 @@ fun PerfilScreen(
                     Text("Correo", fontWeight = FontWeight.Bold); Text(perfil.correo)
                     Spacer(Modifier.height(8.dp))
                     Text("Rol", fontWeight = FontWeight.Bold)
-                    if (perfil.rol == RolUsuario.MEDICO) {
-                        Text("Médico")
-                    } else {
-                        Text("Paciente")
-                    }
+                    Text("Paciente")
 
-                    // Solo el paciente tiene ficha; para el médico paciente llega como null
                     if (paciente != null) {
                         Spacer(Modifier.height(8.dp))
                         Text("CI", fontWeight = FontWeight.Bold); Text(paciente.ci)
