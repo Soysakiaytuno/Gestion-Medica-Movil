@@ -92,7 +92,7 @@ function parametros(operacion: string, body: Record<string, unknown>): Record<st
     editar_diagnostico: ["p_id", "p_paciente_id", "p_fecha", "p_titulo", "p_descripcion", "p_version"],
     guardar_diagnostico: ["p_id", "p_paciente_id", "p_fecha", "p_titulo", "p_descripcion"],
     guardar_cita: ["p_id", "p_paciente_id", "p_fecha", "p_hora", "p_motivo"],
-    responder_cita: ["p_id", "p_estado"], eliminar_cita: ["p_id"],
+    responder_cita: ["p_id", "p_estado", "p_motivo_rechazo"], eliminar_cita: ["p_id"],
   };
   return Object.fromEntries(campos[operacion].map(campo => [campo, body[campo] ?? null]));
 }
