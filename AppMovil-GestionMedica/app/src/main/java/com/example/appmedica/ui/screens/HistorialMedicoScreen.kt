@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -51,9 +52,43 @@ fun HistorialMedicoScreen(
         containerColor = FondoBlanco
     ) { padding ->
         if (paciente == null) {
-            Box(Modifier.fillMaxSize().padding(padding).padding(24.dp), contentAlignment = Alignment.Center) {
-                Text("No se encontró información del paciente.", color = AzulMedio,
-                    style = MaterialTheme.typography.bodyLarge)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                OutlinedCard(
+                    modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.outlinedCardColors(containerColor = FondoTarjetaDiagnostico.copy(alpha = 0.45f)),
+                    border = BorderStroke(1.dp, AzulPildora.copy(alpha = 0.65f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(color = AzulClaro, shape = CircleShape, modifier = Modifier.size(48.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = null,
+                                    tint = AzulPrincipal,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "No se encontró información del paciente.",
+                            color = AzulPrincipal,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
             }
         } else {
             Box(
@@ -95,18 +130,27 @@ fun HistorialMedicoScreen(
                         ) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
-                                    "Historial de atenciones",
+                                    text = "Historial de atenciones",
+                                    modifier = Modifier.semantics { heading() },
                                     color = AzulPrincipal,
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold
                                 )
-                                Text("Más recientes primero", color = AzulMedio, style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    text = "Más recientes primero",
+                                    color = AzulOscuro.copy(alpha = 0.8f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
                             }
-                            Surface(color = AzulClaro, shape = RoundedCornerShape(12.dp)) {
+                            Surface(
+                                color = AzulClaro,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, AzulPildora.copy(alpha = 0.6f))
+                            ) {
                                 Text(
                                     diagnosticos.size.toString(),
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                                    color = AzulOscuro,
+                                    color = AzulPrincipal,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -115,22 +159,27 @@ fun HistorialMedicoScreen(
                     }
                     if (diagnosticos.isEmpty()) {
                         item {
-                            Surface(
-                                color = FondoTarjetaDiagnostico.copy(alpha = .45f),
+                            OutlinedCard(
+                                colors = CardDefaults.outlinedCardColors(
+                                    containerColor = FondoTarjetaDiagnostico.copy(alpha = 0.45f)
+                                ),
+                                border = BorderStroke(1.dp, AzulPildora.copy(alpha = 0.65f)),
                                 shape = RoundedCornerShape(20.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Text(
-                                        "Un historial por comenzar",
+                                        text = "Un historial por comenzar",
+                                        modifier = Modifier.semantics { heading() },
                                         color = AzulPrincipal,
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        "Este paciente aún no tiene diagnósticos registrados.",
+                                        text = "Este paciente aún no tiene diagnósticos registrados.",
                                         color = AzulOscuro,
-                                        style = MaterialTheme.typography.bodyMedium
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        lineHeight = 22.sp
                                     )
                                 }
                             }
@@ -384,54 +433,141 @@ fun ItemDiagnosticoCard(diagnostico: Diagnostico, onEditar: (() -> Unit)? = null
     var descripcionExpandida by rememberSaveable(diagnostico.id, diagnostico.descripcion) { mutableStateOf(false) }
     var descripcionRecortada by remember(diagnostico.id, diagnostico.descripcion) { mutableStateOf(false) }
     OutlinedCard(
-        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.outlinedCardColors(containerColor = FondoBlanco),
-        border = BorderStroke(1.dp, AzulPildora.copy(alpha = .65f))
+        elevation = CardDefaults.outlinedCardElevation(defaultElevation = 2.dp),
+        border = BorderStroke(1.dp, AzulPildora.copy(alpha = 0.7f))
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(color = FondoTarjetaDiagnostico, shape = RoundedCornerShape(8.dp), modifier = Modifier.weight(1f, fill = false)) {
-                    Text("Fecha: ${fechaHistorial(diagnostico.fecha)}", modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                        color = AzulOscuro, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    color = FondoTarjetaDiagnostico,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, AzulPildora.copy(alpha = 0.45f)),
+                    modifier = Modifier.weight(1f, fill = false)
+                ) {
+                    Text(
+                        text = "Fecha: ${fechaHistorial(diagnostico.fecha)}",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        color = AzulPrincipal,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
                 if (diagnostico.version > 1) {
-                    Text("Editado", color = AzulMedio, style = MaterialTheme.typography.labelSmall)
-                }
-            }
-            Text(diagnostico.titulo, color = AzulPrincipal, style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold)
-            HorizontalDivider(color = AzulPildora.copy(alpha = .4f))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("DETALLE DE LA CONSULTA", color = AzulMedio,
-                    style = MaterialTheme.typography.labelSmall, letterSpacing = .8.sp)
-                Text(diagnostico.descripcion, color = TextoOscuro,
-                    style = MaterialTheme.typography.bodyLarge, lineHeight = 25.sp,
-                    maxLines = if (descripcionExpandida) Int.MAX_VALUE else 4,
-                    overflow = TextOverflow.Ellipsis,
-                    onTextLayout = { resultado ->
-                        if (!descripcionExpandida) descripcionRecortada = resultado.hasVisualOverflow
-                    })
-                if (descripcionRecortada || descripcionExpandida) {
-                    TextButton(
-                        onClick = { descripcionExpandida = !descripcionExpandida },
-                        colors = ButtonDefaults.textButtonColors(contentColor = AzulOscuro),
-                        shape = RoundedCornerShape(10.dp)
+                    Surface(
+                        color = AzulClaro,
+                        shape = RoundedCornerShape(50.dp),
+                        border = BorderStroke(1.dp, AzulPildora)
                     ) {
-                        Text(if (descripcionExpandida) "Ver menos" else "Ver más", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            text = "Editado",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            color = AzulOscuro,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }
-            if (onEditar != null) {
-                TextButton(
-                    onClick = onEditar, modifier = Modifier.align(Alignment.End)
-                        .semantics { contentDescription = "Editar diagnóstico: ${diagnostico.titulo}" },
-                    colors = ButtonDefaults.textButtonColors(contentColor = AzulOscuro),
-                    shape = RoundedCornerShape(10.dp)
+
+            Text(
+                text = diagnostico.titulo,
+                modifier = Modifier.semantics { heading() },
+                color = AzulPrincipal,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 28.sp
+            )
+
+            Surface(
+                color = FondoTarjetaDiagnostico.copy(alpha = 0.35f),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, AzulPildora.copy(alpha = 0.35f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Editar diagnóstico", fontWeight = FontWeight.SemiBold)
+                    Box(
+                        modifier = Modifier
+                            .width(4.dp)
+                            .fillMaxHeight()
+                            .background(AzulOscuro, RoundedCornerShape(4.dp))
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "DETALLE DE LA CONSULTA",
+                            color = AzulOscuro,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.9.sp
+                        )
+                        Text(
+                            text = diagnostico.descripcion,
+                            color = TextoOscuro,
+                            style = MaterialTheme.typography.bodyLarge,
+                            lineHeight = 25.sp,
+                            maxLines = if (descripcionExpandida) Int.MAX_VALUE else 4,
+                            overflow = TextOverflow.Ellipsis,
+                            onTextLayout = { resultado ->
+                                if (!descripcionExpandida) descripcionRecortada = resultado.hasVisualOverflow
+                            }
+                        )
+                    }
+                }
+            }
+
+            if (descripcionRecortada || descripcionExpandida || onEditar != null) {
+                HorizontalDivider(color = AzulPildora.copy(alpha = 0.45f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    if (descripcionRecortada || descripcionExpandida) {
+                        TextButton(
+                            onClick = { descripcionExpandida = !descripcionExpandida },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            colors = ButtonDefaults.textButtonColors(contentColor = AzulOscuro),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = if (descripcionExpandida) "Ver menos" else "Ver más",
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    } else {
+                        Spacer(Modifier.width(1.dp))
+                    }
+                    if (onEditar != null) {
+                        TextButton(
+                            onClick = onEditar,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .semantics { contentDescription = "Editar diagnóstico: ${diagnostico.titulo}" },
+                            colors = ButtonDefaults.textButtonColors(contentColor = AzulOscuro),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Editar diagnóstico", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
             }
         }
