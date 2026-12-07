@@ -36,6 +36,7 @@ object Recordatorio {
                 cancelarRecordatorios(context, cita.id)
                 return
             }
+            EstadoNotificaciones.agregarProgramada(context, cita.id)
 
             val inicioDia = fecha.atTime(0, 1).atZone(zona).toInstant().toEpochMilli()
             if (inicioDia > ahora) {
@@ -64,6 +65,11 @@ object Recordatorio {
         cancelar(context, codigo(citaId, TIPO_DIA))
         cancelar(context, codigo(citaId, TIPO_3H))
         cancelar(context, citaId.hashCode()) // alarma antigua de 5 h
+        EstadoNotificaciones.quitarProgramada(context, citaId)
+    }
+
+    fun cancelarTodos(context: Context) {
+        EstadoNotificaciones.programadas(context).forEach { cancelarRecordatorios(context, it) }
     }
 
     private fun codigo(citaId: String, tipo: String) = "$citaId|$tipo".hashCode()
