@@ -68,6 +68,7 @@ class FlujoPacientesTest {
             }
         }
         compose.onNodeWithText("Guardar Paciente").performClick()
+        esperarTexto("Josue Prueba")
         compose.onNodeWithTag("lista_inicio").performScrollToNode(hasText("Josue Prueba"))
         compose.onNodeWithTag("lista_inicio").performScrollToNode(hasText("Más detalles"))
         compose.onNodeWithText("Más detalles").performClick()
