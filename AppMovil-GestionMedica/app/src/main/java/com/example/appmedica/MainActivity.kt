@@ -1,7 +1,20 @@
 
 package com.example.appmedica
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.example.appmedica.model.RolUsuario
+import com.example.appmedica.utils.RecordatorioMedicamento
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import java.time.LocalDate
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,9 +52,13 @@ import com.example.appmedica.viewmodel.EstadoAutenticacion
 
 class MainActivity : ComponentActivity() {
 
+    /** Ítem de receta que pidió la notificación. Null cuando se abre normal. */
+    private val tratamientoPedido = MutableStateFlow<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        tratamientoPedido.value = intent?.getStringExtra(RecordatorioMedicamento.EXTRA_ITEM_RECETA)
 
         setContent {
             MaterialTheme {
@@ -58,7 +75,8 @@ class MainActivity : ComponentActivity() {
                     is EstadoAutenticacion.Autenticado -> {
 
                         key(estado.sesion.perfil) {
-                            SesionMedica(estado.sesion.perfil, authViewModel::cerrarSesion)
+                            SesionMedica(estado.sesion.perfil, authViewModel::cerrarSesion,
+                                tratamientoPedido, ::tratamientoAtendido)
                         }
                     }
 
@@ -73,10 +91,24 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /** La app ya estaba abierta: el destino llega por aquí. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        tratamientoPedido.value = intent.getStringExtra(RecordatorioMedicamento.EXTRA_ITEM_RECETA)
+    }
+
+    private fun tratamientoAtendido() { tratamientoPedido.value = null }
 }
 
 @Composable
-private fun SesionMedica(perfil: PerfilUsuario, cerrarSesion: () -> Unit) {
+private fun SesionMedica(
+    perfil: PerfilUsuario,
+    cerrarSesion: () -> Unit,
+    tratamientoPedido: StateFlow<String?>,
+    onTratamientoAtendido: () -> Unit
+) {
     val context = LocalContext.current
     val owner = remember {
         object : ViewModelStoreOwner {
@@ -95,6 +127,34 @@ private fun SesionMedica(perfil: PerfilUsuario, cerrarSesion: () -> Unit) {
         val sync by sesion.estado.collectAsStateWithLifecycle()
         LaunchedEffect(sesion) { sesion.actualizar() }
 
+        // Desde Android 13 las notificaciones no se muestran sin permiso del usuario.
+        val pedirNotificaciones = rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { }
+        LaunchedEffect(perfil.rol) {
+            if (perfil.rol == RolUsuario.PACIENTE &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                pedirNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+
+        // Los recordatorios se rehacen cada vez que cambian las recetas del paciente:
+        // al recetar, al editar, al suspender y al sincronizar con el servidor.
+        LaunchedEffect(sesion) {
+            val pacienteId = perfil.pacienteId?.takeIf { it.isNotBlank() }
+            if (perfil.rol != RolUsuario.PACIENTE || pacienteId == null) return@LaunchedEffect
+            combine(
+                sesion.recetas.observarPorPaciente(pacienteId),
+                sesion.recetas.observarMedicamentos(),
+                sesion.recetas.observarTipos()
+            ) { recetas, medicamentos, tipos ->
+                RecordatorioMedicamento.avisosDe(recetas, medicamentos, tipos, LocalDate.now().toString())
+            }.collect { avisos -> RecordatorioMedicamento.sincronizar(context, avisos) }
+        }
+
         Column(Modifier.fillMaxSize().padding(WindowInsets.statusBars.asPaddingValues())) {
             if (sync.error.isNotBlank()) {
                 Text(sync.error, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -102,7 +162,8 @@ private fun SesionMedica(perfil: PerfilUsuario, cerrarSesion: () -> Unit) {
             }
             Box(Modifier.weight(1f)) {
                 AppNavigation(sesion.pacientes, sesion.citas, perfil, sesion.historial, sesion.diagnosticos,
-                    sync.cargando, sesion::actualizar, cerrarSesion)
+                    sesion.recetas, sync.cargando, sesion::actualizar, cerrarSesion,
+                    tratamientoPedido, onTratamientoAtendido)
             }
         }
     }

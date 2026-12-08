@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.appmedica.R
 import com.example.appmedica.model.Diagnostico
+import com.example.appmedica.model.TomaDelDia
 import com.example.appmedica.ui.theme.AvatarInicio
 import com.example.appmedica.ui.theme.AzulClaro
 import com.example.appmedica.ui.theme.AzulOscuro
@@ -69,6 +70,9 @@ fun InicioPacienteScreen(
     irMiHistorial: () -> Unit,
     irDetalleCita: (String) -> Unit,
     irPerfil: () -> Unit = {},
+    tomasDeHoy: List<TomaDelDia> = emptyList(),
+    ahora: String = "00:00",
+    irDetalleToma: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -103,6 +107,20 @@ fun InicioPacienteScreen(
                 resumen = resumenCita,
                 irDetalleCita = irDetalleCita
             )
+        }
+
+        item {
+            Text(
+                text = "Medicamentos de hoy",
+                color = AzulPrincipal,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 8.dp)
+            )
+        }
+
+        item {
+            CardTomasDeHoy(tomas = tomasDeHoy, ahora = ahora, onVerToma = irDetalleToma)
         }
 
         item {
