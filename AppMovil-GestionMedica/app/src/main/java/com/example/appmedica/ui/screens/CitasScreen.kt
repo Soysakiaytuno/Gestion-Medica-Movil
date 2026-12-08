@@ -7,6 +7,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -163,11 +165,17 @@ fun AgendaCitasScreen(
             Button(
                 onClick = onNueva,
                 enabled = !estado.ocupado && !datos.cargando && datos.pacientes.isNotEmpty(),
-                modifier = Modifier.align(Alignment.End)
-            ) { Text("Crear cita") }
+                modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = AzulPrincipal, contentColor = FondoBlanco)
+            ) {
+                Icon(Icons.Default.Add, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Crear cita")
+            }
             if (!cargando && datos.error.isEmpty() && datos.pacientes.isEmpty()) Text("Primero agrega un paciente desde el inicio.")
         }
-        FiltrosCita(estado.filtro, onFiltro)
+        FiltrosCita(estado.filtro, onFiltro, esMedico)
         if (cargando) CircularProgressIndicator()
         if (consultaActual && datos.error.isNotEmpty()) Text(datos.error, color = TextoError)
         MensajeOperacion(estado)
@@ -179,6 +187,9 @@ fun AgendaCitasScreen(
             )
         }
         visibles.forEach { cita ->
+            if (esMedico) {
+                TarjetaAgendaMedica(cita, datos.pacientes.find { it.id == cita.pacienteId }) { onDetalle(cita.id) }
+            } else {
             Card(onClick = { onDetalle(cita.id) }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AzulClaro)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val p = datos.pacientes.find { it.id == cita.pacienteId }
@@ -198,20 +209,27 @@ fun AgendaCitasScreen(
                     }
                 }
             }
+            }
         }
     }
 }
 
 @Composable
-private fun FiltrosCita(seleccion: EstadoCita?, onFiltro: (EstadoCita?) -> Unit) {
+private fun FiltrosCita(seleccion: EstadoCita?, onFiltro: (EstadoCita?) -> Unit, esMedico: Boolean) {
     Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        FilterChip(selected = seleccion == null, onClick = { onFiltro(null) }, label = { Text("Todas") })
-        FilterChip(selected = seleccion == EstadoCita.PENDIENTE, onClick = { onFiltro(EstadoCita.PENDIENTE) }, label = { Text("Pendientes") })
-        FilterChip(selected = seleccion == EstadoCita.ACEPTADA, onClick = { onFiltro(EstadoCita.ACEPTADA) }, label = { Text("Aceptadas") })
-        FilterChip(selected = seleccion == EstadoCita.RECHAZADA, onClick = { onFiltro(EstadoCita.RECHAZADA) }, label = { Text("Rechazadas") })
+        val opciones = listOf(null to "Todas", EstadoCita.PENDIENTE to "Pendientes",
+            EstadoCita.ACEPTADA to "Aceptadas", EstadoCita.RECHAZADA to "Rechazadas")
+        opciones.forEach { (estado, texto) ->
+            FilterChip(selected = seleccion == estado, onClick = { onFiltro(estado) },
+                label = { Text(texto) },
+                colors = if (esMedico) FilterChipDefaults.filterChipColors(
+                    containerColor = FondoBlanco, labelColor = AzulPrincipal,
+                    selectedContainerColor = AzulPrincipal, selectedLabelColor = FondoBlanco
+                ) else FilterChipDefaults.filterChipColors())
+        }
     }
 }
 

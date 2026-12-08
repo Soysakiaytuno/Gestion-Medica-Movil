@@ -93,4 +93,5 @@ dependencies {
     // Permite utilizar await() con Firebase
     implementation(libs.kotlinx.coroutines.play.services)
 
+    implementation(libs.androidx.work.runtime)
 }

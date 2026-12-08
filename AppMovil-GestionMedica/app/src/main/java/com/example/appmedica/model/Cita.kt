@@ -16,7 +16,8 @@ data class Cita(
     val hora: String,
     val motivo: String,
     val estado: EstadoCita = EstadoCita.PENDIENTE,
-    val motivoRechazo: String? = null
+    val motivoRechazo: String? = null,
+    val notificado: Boolean = false
 )
 
 data class FormularioCita(

@@ -70,4 +70,13 @@ class CitaRepository(
     }
 }
 
-private fun CitaEntity.toDominio() = Cita(id, pacienteId, fecha, hora, motivo, estado, motivoRechazo)
+private fun CitaEntity.toDominio() = Cita(
+    id = id,
+    pacienteId = pacienteId,
+    fecha = fecha,
+    hora = hora,
+    motivo = motivo,
+    estado = estado,
+    motivoRechazo = motivoRechazo,
+    notificado = notificado
+)

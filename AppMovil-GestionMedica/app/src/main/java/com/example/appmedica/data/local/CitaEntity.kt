@@ -21,5 +21,6 @@ data class CitaEntity(
     val hora: String,
     val motivo: String,
     val estado: EstadoCita,
-    val motivoRechazo: String? = null
+    val motivoRechazo: String? = null,
+    val notificado: Boolean = false
 )
