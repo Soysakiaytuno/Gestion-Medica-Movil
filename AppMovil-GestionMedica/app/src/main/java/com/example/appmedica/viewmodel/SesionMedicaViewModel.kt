@@ -12,6 +12,7 @@ import com.example.appmedica.repository.ErrorOperacion
 import com.example.appmedica.repository.HistorialRepository
 import com.example.appmedica.repository.DiagnosticoRepository
 import com.example.appmedica.repository.PacienteRepository
+import com.example.appmedica.repository.RecetaRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,7 @@ class SesionMedicaViewModel(context: Context, perfil: PerfilUsuario) : ViewModel
     val diagnosticos = DiagnosticoRepository(almacen)
     val historial = HistorialRepository(almacen.database)
     val citas = CitaRepository(almacen)
+    val recetas = RecetaRepository(almacen)
     private val mutableEstado = MutableStateFlow(EstadoSincronizacion())
     val estado = mutableEstado.asStateFlow()
     private var solicitud: Job? = null
