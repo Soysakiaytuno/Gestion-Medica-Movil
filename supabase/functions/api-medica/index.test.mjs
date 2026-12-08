@@ -86,7 +86,26 @@ test('respuesta de paciente ignora el pacienteId y perfil enviados por el client
   assert.equal((await env.request('responder_cita', { p_id: 'cita-1', p_estado: 'ACEPTADA',
     p_paciente_id: 'ajeno', p_perfil: { rol: 'MEDICO' } })).status, 200);
   const rpc = JSON.parse(env.llamadas[1].options.body);
-  assert.deepEqual(rpc.p_datos, { p_id: 'cita-1', p_estado: 'ACEPTADA' });
+  assert.deepEqual(rpc.p_datos, { p_id: 'cita-1', p_estado: 'ACEPTADA', p_motivo_rechazo: null });
+  assert.equal(rpc.p_perfil.paciente_id, 'pac-propio');
+});
+
+test('rechazo de paciente reenvia p_motivo_rechazo e ignora pacienteId y perfil falsificados', async () => {
+  const env = entorno();
+  assert.equal((await env.request('responder_cita', {
+    p_id: 'cita-1',
+    p_estado: 'RECHAZADA',
+    p_motivo_rechazo: 'No podré asistir',
+    p_paciente_id: 'ajeno',
+    p_perfil: { rol: 'MEDICO' },
+  })).status, 200);
+  const rpc = JSON.parse(env.llamadas[1].options.body);
+  assert.equal(rpc.p_operacion, 'responder_cita');
+  assert.deepEqual(rpc.p_datos, {
+    p_id: 'cita-1',
+    p_estado: 'RECHAZADA',
+    p_motivo_rechazo: 'No podré asistir',
+  });
   assert.equal(rpc.p_perfil.paciente_id, 'pac-propio');
 });
 

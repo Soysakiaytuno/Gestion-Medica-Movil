@@ -16,27 +16,33 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import com.example.appmedica.model.*
 import com.example.appmedica.ui.components.BotonVolver
+import com.example.appmedica.ui.components.FormaCampoFormulario
+import com.example.appmedica.ui.components.coloresCampoFormulario
+import com.example.appmedica.ui.components.esquemaColorFormularioUnificado
 import com.example.appmedica.ui.theme.*
 import com.example.appmedica.viewmodel.AgendaDatos
 import com.example.appmedica.viewmodel.CitasEstado
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MarcoCitas(
     titulo: String,
     volver: () -> Unit,
-    botones: (@Composable ColumnScope.() -> Unit)? = null,
-    contenido: @Composable ColumnScope.() -> Unit
-) {
-    // Tema local que reutiliza la paleta; no modifica las pantallas existentes.
-    MaterialTheme(colorScheme = lightColorScheme(
+    colorScheme: ColorScheme = lightColorScheme(
         primary = AzulOscuro, onPrimary = FondoBlanco,
         primaryContainer = AzulClaro, onPrimaryContainer = AzulPrincipal,
         secondaryContainer = AzulPildora, onSecondaryContainer = AzulPrincipal,
         surface = FondoBlanco, onSurface = TextoOscuro
-    )) {
+    ),
+    botones: (@Composable ColumnScope.() -> Unit)? = null,
+    contenido: @Composable ColumnScope.() -> Unit
+) {
+    // Tema local que reutiliza la paleta; no modifica las pantallas existentes.
+    MaterialTheme(colorScheme = colorScheme) {
         Scaffold(
             topBar = { TopAppBar(
                 title = { Text(titulo, fontWeight = FontWeight.Bold) },
@@ -98,15 +104,25 @@ private fun BuscadorPaciente(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = abierto && enabled) },
             singleLine = true,
             enabled = enabled,
+            shape = FormaCampoFormulario,
+            colors = coloresCampoFormulario(),
             modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
         )
         ExposedDropdownMenu(
             expanded = abierto && enabled,
             onDismissRequest = { abierto = false },
-            containerColor = AzulClaro
+            containerColor = FondoBlanco
         ) {
             if (coincidencias.isEmpty()) {
-                DropdownMenuItem(text = { Text("No se encontraron pacientes") }, onClick = {}, enabled = false)
+                DropdownMenuItem(
+                    text = { Text("No se encontraron pacientes") },
+                    onClick = {},
+                    enabled = false,
+                    colors = MenuDefaults.itemColors(
+                        textColor = TextoOscuro,
+                        disabledTextColor = AzulPrincipal.copy(alpha = 0.6f)
+                    )
+                )
             }
             coincidencias.forEach { p ->
                 DropdownMenuItem(
@@ -117,6 +133,10 @@ private fun BuscadorPaciente(
                         onBusquedaChange(nombrePaciente(p))
                         onSeleccionar(p.id)
                     },
+                    colors = MenuDefaults.itemColors(
+                        textColor = TextoOscuro,
+                        disabledTextColor = AzulPrincipal.copy(alpha = 0.6f)
+                    ),
                     contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
                 )
             }
@@ -225,6 +245,7 @@ fun FormularioCitaScreen(
     MarcoCitas(
         titulo = if (f.id == null) "Nueva Cita" else "Editar Cita",
         volver = onVolver,
+        colorScheme = esquemaColorFormularioUnificado(),
         botones = {
             if (esMedico) {
                 Button(
@@ -233,6 +254,10 @@ fun FormularioCitaScreen(
                         onGuardar()
                     },
                     enabled = !estado.ocupado,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AzulPrincipal,
+                        contentColor = FondoBlanco
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Guardar Cita") }
                 OutlinedButton(
@@ -240,7 +265,7 @@ fun FormularioCitaScreen(
                         focus.clearFocus()
                         onVolver()
                     },
-                    border = BorderStroke(1.dp, AzulPildora),
+                    border = BorderStroke(1.dp, AzulPrincipal),
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = FondoBlanco,
                         contentColor = AzulPrincipal
@@ -262,10 +287,70 @@ fun FormularioCitaScreen(
                 onBusquedaChange = onBusquedaChange,
                 onSeleccionar = { onCambio(f.copy(pacienteId = it)) }
             )
-            OutlinedTextField(value = f.fecha, onValueChange = { onCambio(f.copy(fecha = it)) }, label = { Text("Fecha (AAAA-MM-DD)") }, singleLine = true, enabled = !estado.ocupado, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = f.hora, onValueChange = { onCambio(f.copy(hora = it)) }, label = { Text("Hora (HH:mm)") }, singleLine = true, enabled = !estado.ocupado, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = f.motivo, onValueChange = { onCambio(f.copy(motivo = it)) }, label = { Text("Motivo de la cita") }, minLines = 2, enabled = !estado.ocupado, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                value = f.fecha,
+                onValueChange = { onCambio(f.copy(fecha = it)) },
+                label = { Text("Fecha (AAAA-MM-DD)") },
+                singleLine = true,
+                enabled = !estado.ocupado,
+                shape = FormaCampoFormulario,
+                colors = coloresCampoFormulario(),
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = f.hora,
+                onValueChange = { onCambio(f.copy(hora = it)) },
+                label = { Text("Hora (HH:mm)") },
+                singleLine = true,
+                enabled = !estado.ocupado,
+                shape = FormaCampoFormulario,
+                colors = coloresCampoFormulario(),
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = f.motivo,
+                onValueChange = { onCambio(f.copy(motivo = it)) },
+                label = { Text("Motivo de la cita") },
+                minLines = 2,
+                enabled = !estado.ocupado,
+                shape = FormaCampoFormulario,
+                colors = coloresCampoFormulario(),
+                modifier = Modifier.fillMaxWidth()
+            )
             MensajeOperacion(estado)
         }
     }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun FormularioCitaScreenPreview() {
+    val pacientePreview = Paciente(
+        id = "pac-preview-1",
+        nombre = "Lucía",
+        apellidoPaterno = "Fernández",
+        apellidoMaterno = "Vargas",
+        ci = "8451230",
+        email = "lucia.fernandez@ejemplo.com",
+        celular = "71234567",
+        fechaNacimiento = LocalDate.of(1994, 6, 18)
+    )
+    FormularioCitaScreen(
+        datos = AgendaDatos(pacientes = listOf(pacientePreview), cargando = false),
+        estado = CitasEstado(
+            rol = RolUsuario.MEDICO,
+            formulario = FormularioCita(
+                pacienteId = pacientePreview.id,
+                fecha = "2026-12-20",
+                hora = "10:30",
+                motivo = "Control médico general"
+            )
+        ),
+        busqueda = "Lucía Fernández",
+        coincidencias = listOf(pacientePreview),
+        onBusquedaChange = {},
+        onCambio = {},
+        onGuardar = {},
+        onVolver = {}
+    )
 }

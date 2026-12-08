@@ -27,7 +27,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun DetalleCitaScreen(
     id: String, detalle: DetalleCitaDatos, pacientes: List<Paciente>, estado: CitasEstado,
-    onEditar: (Cita) -> Unit, onResponder: (EstadoCita) -> Unit,
+    onEditar: (Cita) -> Unit, onResponder: (EstadoCita, String?) -> Unit,
     onEliminar: () -> Unit, onVolver: () -> Unit
 ) {
     val cita = detalle.cita
@@ -35,6 +35,9 @@ fun DetalleCitaScreen(
     val autorizada = esMedico || (!estado.pacienteId.isNullOrBlank() && estado.pacienteId == cita?.pacienteId)
     val visible = cita?.takeIf { autorizada && !detalle.cargando && detalle.error.isEmpty() }
     var confirmar by rememberSaveable(id) { mutableStateOf(false) }
+    var mostrarDialogoRechazo by rememberSaveable(id) { mutableStateOf(false) }
+    var justificativoRechazo by rememberSaveable(id) { mutableStateOf("") }
+    var mostrarErrorJustificativo by rememberSaveable(id) { mutableStateOf(false) }
     val acciones: (@Composable ColumnScope.() -> Unit)? = if (visible != null) {
         {
             MensajeOperacion(estado)
@@ -62,11 +65,15 @@ fun DetalleCitaScreen(
                 }
             } else if (visible.estado == EstadoCita.PENDIENTE) {
                 Button(
-                    onClick = { onResponder(EstadoCita.ACEPTADA) }, enabled = !estado.ocupado,
+                    onClick = { onResponder(EstadoCita.ACEPTADA, null) }, enabled = !estado.ocupado,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp), shape = RoundedCornerShape(14.dp)
                 ) { Text("Aceptar cita", fontWeight = FontWeight.SemiBold) }
                 OutlinedButton(
-                    onClick = { onResponder(EstadoCita.RECHAZADA) }, enabled = !estado.ocupado,
+                    onClick = {
+                        mostrarErrorJustificativo = false
+                        mostrarDialogoRechazo = true
+                    },
+                    enabled = !estado.ocupado,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp), shape = RoundedCornerShape(14.dp)
                 ) { Text("Rechazar cita") }
             }
@@ -118,6 +125,19 @@ fun DetalleCitaScreen(
                         Text(cita.motivo, color = TextoOscuro, style = MaterialTheme.typography.bodyLarge, lineHeight = 25.sp)
                     }
                 }
+                if (cita.estado == EstadoCita.RECHAZADA && !cita.motivoRechazo.isNullOrBlank()) {
+                    OutlinedCard(
+                        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.outlinedCardColors(containerColor = FondoBlanco),
+                        border = BorderStroke(1.dp, AzulPildora.copy(alpha = .6f))
+                    ) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("Justificativo de rechazo", color = AzulPrincipal,
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(cita.motivoRechazo, color = TextoOscuro, style = MaterialTheme.typography.bodyLarge, lineHeight = 25.sp)
+                        }
+                    }
+                }
                 Text(
                     when (cita.estado) {
                         EstadoCita.PENDIENTE -> if (esMedico) "La propuesta está pendiente de respuesta del paciente."
@@ -142,6 +162,66 @@ fun DetalleCitaScreen(
                 colors = ButtonDefaults.textButtonColors(contentColor = RojoEliminar)) { Text("Eliminar") } },
             dismissButton = { TextButton(onClick = { confirmar = false },
                 colors = ButtonDefaults.textButtonColors(contentColor = AzulOscuro)) { Text("Conservar") } }
+        )
+    }
+    if (mostrarDialogoRechazo && visible != null && !esMedico && visible.estado == EstadoCita.PENDIENTE) {
+        val errorJustificativo = mostrarErrorJustificativo && justificativoRechazo.isBlank()
+        AlertDialog(
+            containerColor = FondoBlanco,
+            titleContentColor = AzulPrincipal,
+            textContentColor = TextoOscuro,
+            onDismissRequest = {
+                mostrarDialogoRechazo = false
+                justificativoRechazo = ""
+                mostrarErrorJustificativo = false
+            },
+            title = { Text("Motivo del rechazo") },
+            text = {
+                OutlinedTextField(
+                    value = justificativoRechazo,
+                    onValueChange = { nuevo ->
+                        justificativoRechazo = nuevo
+                        if (nuevo.isNotEmpty()) {
+                            mostrarErrorJustificativo = true
+                        }
+                    },
+                    label = { Text("Justificativo del rechazo") },
+                    placeholder = { Text("Describe el motivo por el cual rechazas esta cita…") },
+                    minLines = 3,
+                    maxLines = 5,
+                    enabled = !estado.ocupado,
+                    isError = errorJustificativo,
+                    supportingText = {
+                        Text(
+                            if (errorJustificativo) "El justificativo es obligatorio."
+                            else "Campo obligatorio"
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val motivo = justificativoRechazo.trim()
+                        mostrarDialogoRechazo = false
+                        mostrarErrorJustificativo = false
+                        onResponder(EstadoCita.RECHAZADA, motivo)
+                    },
+                    enabled = !estado.ocupado && justificativoRechazo.isNotBlank(),
+                    colors = ButtonDefaults.textButtonColors(contentColor = RojoEliminar)
+                ) { Text("Confirmar rechazo") }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        mostrarDialogoRechazo = false
+                        justificativoRechazo = ""
+                        mostrarErrorJustificativo = false
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = AzulOscuro)
+                ) { Text("Cancelar") }
+            }
         )
     }
 }

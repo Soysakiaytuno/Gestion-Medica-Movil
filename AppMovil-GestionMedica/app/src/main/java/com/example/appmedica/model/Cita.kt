@@ -16,6 +16,7 @@ data class Cita(
     val hora: String,
     val motivo: String,
     val estado: EstadoCita = EstadoCita.PENDIENTE,
+    val motivoRechazo: String? = null,
     val notificado: Boolean = false
 )
 
@@ -45,5 +46,12 @@ fun validarCita(formulario: FormularioCita, ahora: LocalDateTime = LocalDateTime
         return "La hora indicada no existe."
     }
     if (!LocalDateTime.of(fecha, hora).isAfter(ahora)) return "La cita debe ser en una fecha y hora futuras."
+    return null
+}
+
+fun validarJustificativoRechazo(justificativo: String?): String? {
+    if (justificativo.isNullOrBlank()) {
+        return "Ingresa un justificativo para rechazar la cita."
+    }
     return null
 }

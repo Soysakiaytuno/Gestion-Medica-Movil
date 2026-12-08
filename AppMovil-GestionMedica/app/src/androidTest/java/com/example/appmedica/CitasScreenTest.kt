@@ -7,6 +7,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.appmedica.model.Cita
 import com.example.appmedica.model.EstadoCita
@@ -129,7 +131,7 @@ class CitasScreenTest {
 
     @Test
     fun detalleCitaPacientePendientePermiteAceptarYRechazarSinEditarNiEliminar() {
-        val respuestas = mutableListOf<EstadoCita>()
+        val respuestas = mutableListOf<Pair<EstadoCita, String?>>()
         val cita = Cita(
             id = "c1",
             pacienteId = "pac-1",
@@ -148,7 +150,7 @@ class CitasScreenTest {
                 pacientes = listOf(pacientePrueba),
                 estado = estado,
                 onEditar = {},
-                onResponder = { respuestas.add(it) },
+                onResponder = { respuesta, justificativo -> respuestas.add(respuesta to justificativo) },
                 onEliminar = {},
                 onVolver = {}
             )
@@ -167,11 +169,126 @@ class CitasScreenTest {
         compose.onNodeWithText("Aceptar cita")
             .assertIsDisplayed()
             .performClick()
+        assertEquals(listOf(EstadoCita.ACEPTADA to null), respuestas)
+
         compose.onNodeWithText("Rechazar cita")
             .assertIsDisplayed()
             .performClick()
 
-        assertEquals(listOf(EstadoCita.ACEPTADA, EstadoCita.RECHAZADA), respuestas)
+        compose.onNodeWithText("Motivo del rechazo").assertIsDisplayed()
+        compose.onNodeWithText("Justificativo del rechazo").assertIsDisplayed()
+        compose.onNodeWithText("Confirmar rechazo")
+            .assertIsDisplayed()
+            .assertIsNotEnabled()
+        assertEquals(listOf(EstadoCita.ACEPTADA to null), respuestas)
+
+        compose.onNodeWithText("Justificativo del rechazo").performTextInput("   ")
+        compose.onNodeWithText("El justificativo es obligatorio.").assertIsDisplayed()
+        compose.onNodeWithText("Confirmar rechazo").assertIsNotEnabled()
+        assertEquals(listOf(EstadoCita.ACEPTADA to null), respuestas)
+
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.onNodeWithText("Motivo del rechazo").assertDoesNotExist()
+        assertEquals(listOf(EstadoCita.ACEPTADA to null), respuestas)
+
+        compose.onNodeWithText("Rechazar cita").performClick()
+        compose.onNodeWithText("Motivo del rechazo").assertIsDisplayed()
+        compose.onNodeWithText("Confirmar rechazo").assertIsNotEnabled()
+        compose.onNodeWithText("Justificativo del rechazo").performTextReplacement("  Viaje laboral urgente  ")
+        compose.onNodeWithText("Confirmar rechazo")
+            .assertIsEnabled()
+            .performClick()
+
+        compose.onNodeWithText("Motivo del rechazo").assertDoesNotExist()
+        assertEquals(
+            listOf(EstadoCita.ACEPTADA to null, EstadoCita.RECHAZADA to "Viaje laboral urgente"),
+            respuestas
+        )
+    }
+
+    @Test
+    fun detalleCitaRechazadaMuestraJustificativoParaPacienteYMedico() {
+        val citaRechazada = Cita(
+            id = "c-rechazada",
+            pacienteId = "pac-1",
+            fecha = "2026-12-24",
+            hora = "09:30",
+            motivo = "Control general",
+            estado = EstadoCita.RECHAZADA,
+            motivoRechazo = "No podré asistir por viaje."
+        )
+
+        compose.setContent {
+            DetalleCitaScreen(
+                id = citaRechazada.id,
+                detalle = DetalleCitaDatos(cita = citaRechazada, cargando = false),
+                pacientes = listOf(pacientePrueba),
+                estado = CitasEstado(rol = RolUsuario.PACIENTE, pacienteId = "pac-1"),
+                onEditar = {},
+                onResponder = { _, _ -> },
+                onEliminar = {},
+                onVolver = {}
+            )
+        }
+        compose.onNodeWithText("Rechazada").assertIsDisplayed()
+        compose.onNodeWithText("Justificativo de rechazo").assertIsDisplayed()
+        compose.onNodeWithText("No podré asistir por viaje.").assertIsDisplayed()
+    }
+
+    @Test
+    fun detalleCitaRechazadaMuestraJustificativoParaMedico() {
+        val citaConMotivo = Cita(
+            id = "c-rechazada-med",
+            pacienteId = "pac-1",
+            fecha = "2026-12-24",
+            hora = "09:30",
+            motivo = "Control general",
+            estado = EstadoCita.RECHAZADA,
+            motivoRechazo = "Horario incompatible con trabajo."
+        )
+
+        compose.setContent {
+            DetalleCitaScreen(
+                id = citaConMotivo.id,
+                detalle = DetalleCitaDatos(cita = citaConMotivo, cargando = false),
+                pacientes = listOf(pacientePrueba),
+                estado = CitasEstado(rol = RolUsuario.MEDICO),
+                onEditar = {},
+                onResponder = { _, _ -> },
+                onEliminar = {},
+                onVolver = {}
+            )
+        }
+        compose.onNodeWithText("Justificativo de rechazo").assertIsDisplayed()
+        compose.onNodeWithText("Horario incompatible con trabajo.").assertIsDisplayed()
+    }
+
+    @Test
+    fun detalleCitaRechazadaSinJustificativoOmiteSeccionDeMotivo() {
+        val citaSinMotivo = Cita(
+            id = "c-vencida",
+            pacienteId = "pac-1",
+            fecha = "2026-12-24",
+            hora = "09:30",
+            motivo = "Control general",
+            estado = EstadoCita.RECHAZADA,
+            motivoRechazo = null
+        )
+
+        compose.setContent {
+            DetalleCitaScreen(
+                id = citaSinMotivo.id,
+                detalle = DetalleCitaDatos(cita = citaSinMotivo, cargando = false),
+                pacientes = listOf(pacientePrueba),
+                estado = CitasEstado(rol = RolUsuario.PACIENTE, pacienteId = "pac-1"),
+                onEditar = {},
+                onResponder = { _, _ -> },
+                onEliminar = {},
+                onVolver = {}
+            )
+        }
+        compose.onNodeWithText("Rechazada").assertIsDisplayed()
+        compose.onNodeWithText("Justificativo de rechazo").assertDoesNotExist()
     }
 
     @Test
@@ -194,7 +311,7 @@ class CitasScreenTest {
                 pacientes = listOf(pacientePrueba),
                 estado = estado,
                 onEditar = {},
-                onResponder = {},
+                onResponder = { _, _ -> },
                 onEliminar = {},
                 onVolver = {}
             )
@@ -214,7 +331,7 @@ class CitasScreenTest {
         val cita = Cita("aceptada", "pac-1", "2026-12-24", "09:30", "Control", EstadoCita.ACEPTADA)
         compose.setContent {
             DetalleCitaScreen(cita.id, DetalleCitaDatos(cita, cargando = false), listOf(pacientePrueba),
-                CitasEstado(RolUsuario.MEDICO), {}, {}, { eliminaciones++ }, {})
+                CitasEstado(RolUsuario.MEDICO), {}, { _, _ -> }, { eliminaciones++ }, {})
         }
         compose.onNodeWithContentDescription("Editar cita").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Eliminar cita").performClick()

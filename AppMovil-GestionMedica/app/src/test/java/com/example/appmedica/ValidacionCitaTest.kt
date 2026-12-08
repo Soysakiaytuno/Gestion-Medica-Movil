@@ -2,6 +2,7 @@ package com.example.appmedica
 
 import com.example.appmedica.model.FormularioCita
 import com.example.appmedica.model.validarCita
+import com.example.appmedica.model.validarJustificativoRechazo
 import java.time.LocalDateTime
 import org.junit.Assert.*
 import org.junit.Test
@@ -42,5 +43,16 @@ class ValidacionCitaTest {
             assertEquals("La cita debe ser en una fecha y hora futuras.", validarCita(it, ahora))
         }
         assertNull(validarCita(valida.copy(fecha = "2026-11-13", hora = "12:01"), ahora))
+    }
+
+    @Test fun rechazaJustificativoNuloVacioOSoloEspacios() {
+        listOf(null, "", "   ", "\n\t  ").forEach { entrada ->
+            assertEquals("Ingresa un justificativo para rechazar la cita.", validarJustificativoRechazo(entrada))
+        }
+    }
+
+    @Test fun aceptaJustificativoNoVacio() {
+        assertNull(validarJustificativoRechazo("No podré asistir por viaje laboral."))
+        assertNull(validarJustificativoRechazo("  Conflicto de horario  "))
     }
 }

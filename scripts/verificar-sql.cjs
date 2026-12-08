@@ -46,6 +46,11 @@ async function main() {
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/recetas.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/vencimiento_citas.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/permisos_firestore.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/migrations/202612080003_justificativo_rechazo_cita.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/justificativo_rechazo.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/recetas.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/vencimiento_citas.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/permisos_firestore.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/diagnosticos.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/editar_diagnosticos.sql'), 'utf8'));
     const tipos = await db.query('select count(*)::int as cantidad from public.tipos_medicamento');

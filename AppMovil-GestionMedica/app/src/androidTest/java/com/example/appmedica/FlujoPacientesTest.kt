@@ -59,7 +59,7 @@ class FlujoPacientesTest {
                 var registrado by remember { mutableStateOf(false) }
                 val estado by registro.estado.collectAsStateWithLifecycle()
                 if (registrado) {
-                    AppNavigation(pacientes, citas, perfil, HistorialRepository(db), DiagnosticoRepository(almacen))
+                    AppNavigation(pacientes, citas, perfil, HistorialRepository(db), DiagnosticoRepository(almacen), com.example.appmedica.repository.RecetaRepository(almacen))
                 } else {
                     RegistrarPacienteScreen(estado.formulario, estado.mensajeError, estado.guardando,
                         registro::actualizarFormulario, { registro.guardar { registrado = true } }, {},
@@ -68,6 +68,7 @@ class FlujoPacientesTest {
             }
         }
         compose.onNodeWithText("Guardar Paciente").performClick()
+        esperarTexto("Josue Prueba")
         compose.onNodeWithTag("lista_inicio").performScrollToNode(hasText("Josue Prueba"))
         compose.onNodeWithTag("lista_inicio").performScrollToNode(hasText("Más detalles"))
         compose.onNodeWithText("Más detalles").performClick()

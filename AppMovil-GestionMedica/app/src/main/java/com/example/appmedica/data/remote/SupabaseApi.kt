@@ -28,9 +28,10 @@ data class CitaDto(
     val fecha: String,
     val hora: String,
     val motivo: String,
-    val estado: EstadoCita
+    val estado: EstadoCita,
+    @SerializedName("motivo_rechazo") val motivoRechazo: String? = null
 ) {
-    fun toEntity() = CitaEntity(id, pacienteId, fecha, hora, motivo, estado)
+    fun toEntity() = CitaEntity(id, pacienteId, fecha, hora, motivo, estado, motivoRechazo)
 }
 
 data class DatosMedicosDto(val pacientes: List<PacienteDto>, val citas: List<CitaDto>,
@@ -43,7 +44,11 @@ data class GuardarPacientePeticion(val p_paciente: PacienteDto)
 data class EliminarPeticion(val p_id: String)
 data class GuardarCitaPeticion(val p_id: String?, val p_paciente_id: String,
     val p_fecha: String, val p_hora: String, val p_motivo: String)
-data class ResponderCitaPeticion(val p_id: String, val p_estado: EstadoCita)
+data class ResponderCitaPeticion(
+    val p_id: String,
+    val p_estado: EstadoCita,
+    val p_motivo_rechazo: String? = null
+)
 
 data class CuentaPacienteDto(
     @SerializedName("paciente_id") val pacienteId: String,
