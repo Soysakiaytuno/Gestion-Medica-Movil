@@ -42,15 +42,36 @@ class AlmacenMedico(
         try {
             val diagnosticos = requireNotNull(datos.diagnosticos) { "Falta la colección de diagnósticos" }
                 .map { it.toEntity() }
+            if (datos.tiposMedicamento == null || datos.medicamentos == null || datos.recetas == null) {
+                throw ErrorOperacion("El servidor todavía no entrega el catálogo de medicamentos " +
+                    "ni las recetas. Falta aplicar la migración de recetas en Supabase.")
+            }
+            val tipos = datos.tiposMedicamento.map { it.toEntity() }
+            val medicamentos = datos.medicamentos.map { it.toEntity() }
+            val recetas = datos.recetas
+            val items = recetas.flatMap { it.items.orEmpty() }
+            val horas = items.flatMap { item -> item.horas.orEmpty().map { it.toEntity(item.id) } }
             database.withTransaction {
+                // Se vacía de hijo a padre por las claves foráneas, y se llena al revés.
+                database.recetaDao().vaciarHoras()
+                database.recetaDao().vaciarItems()
+                database.recetaDao().vaciarRecetas()
+                database.catalogoDao().vaciarMedicamentos()
+                database.catalogoDao().vaciarTipos()
                 database.diagnosticoDao().vaciar()
                 database.citaDao().vaciar()
                 database.pacienteDao().vaciar()
                 database.pacienteDao().insertarTodos(datos.pacientes.map { it.toEntity() })
                 database.citaDao().insertarTodas(datos.citas.map { it.toEntity() })
                 database.diagnosticoDao().insertarTodos(diagnosticos)
+                database.catalogoDao().insertarTipos(tipos)
+                database.catalogoDao().insertarMedicamentos(medicamentos)
+                database.recetaDao().insertarRecetas(recetas.map { it.toEntity() })
+                database.recetaDao().insertarItems(items.map { it.toEntity() })
+                database.recetaDao().insertarHoras(horas)
             }
         } catch (e: CancellationException) { throw e
+        } catch (e: ErrorOperacion) { throw e
         } catch (e: Exception) {
             throw ErrorOperacion("No se pudieron mostrar los últimos cambios. Desliza hacia abajo para actualizar antes de repetir la acción.", e)
         }

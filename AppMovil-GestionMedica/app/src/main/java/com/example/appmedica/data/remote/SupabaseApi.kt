@@ -34,7 +34,10 @@ data class CitaDto(
 }
 
 data class DatosMedicosDto(val pacientes: List<PacienteDto>, val citas: List<CitaDto>,
-    val diagnosticos: List<DiagnosticoDto> = emptyList())
+    val diagnosticos: List<DiagnosticoDto> = emptyList(),
+    @SerializedName("tipos_medicamento") val tiposMedicamento: List<TipoMedicamentoDto>? = null,
+    val medicamentos: List<CatalogoMedicamentoDto>? = null,
+    val recetas: List<RecetaDto>? = null)
 data class GuardarPacientePeticion(val p_paciente: PacienteDto)
 data class EliminarPeticion(val p_id: String)
 data class GuardarCitaPeticion(val p_id: String?, val p_paciente_id: String,
@@ -69,6 +72,22 @@ interface SupabaseApi {
 
     @POST("functions/v1/api-medica/eliminar_cita")
     suspend fun eliminarCita(@Header("Authorization") token: String, @Body body: EliminarPeticion): DatosMedicosDto
+
+    @POST("functions/v1/api-medica/guardar_medicamento")
+    suspend fun guardarMedicamento(@Header("Authorization") token: String,
+        @Body body: GuardarMedicamentoPeticion): DatosMedicosDto
+
+    @POST("functions/v1/api-medica/guardar_receta")
+    suspend fun guardarReceta(@Header("Authorization") token: String,
+        @Body body: GuardarRecetaPeticion): DatosMedicosDto
+
+    @POST("functions/v1/api-medica/cambiar_estado_receta")
+    suspend fun cambiarEstadoReceta(@Header("Authorization") token: String,
+        @Body body: CambiarEstadoRecetaPeticion): DatosMedicosDto
+
+    @POST("functions/v1/api-medica/eliminar_receta")
+    suspend fun eliminarReceta(@Header("Authorization") token: String,
+        @Body body: EliminarPeticion): DatosMedicosDto
 
     @POST("functions/v1/api-medica/vincular_cuenta")
     suspend fun vincularCuenta(@Header("Authorization") token: String, @Body body: Map<String, String> = emptyMap()): CuentaPacienteDto

@@ -27,7 +27,17 @@ internal class DatosMedicosDeserializer : JsonDeserializer<DatosMedicosDto> {
                 }
             }
         }
-        return DatosMedicosDto(pacientes.toList(), citas.toList(), diagnosticos)
+        // Un servidor sin la migración de recetas no manda estas tres colecciones.
+        // Aquí se deja en null para que la sincronización lo explique; rechazarlo
+        // acá rompería la compatibilidad que cubren las pruebas de contrato.
+        val tipos = context.deserialize<Array<TipoMedicamentoDto>>(
+            objeto.get("tipos_medicamento"), Array<TipoMedicamentoDto>::class.java)?.toList()
+        val medicamentos = context.deserialize<Array<CatalogoMedicamentoDto>>(
+            objeto.get("medicamentos"), Array<CatalogoMedicamentoDto>::class.java)?.toList()
+        val recetas = context.deserialize<Array<RecetaDto>>(
+            objeto.get("recetas"), Array<RecetaDto>::class.java)?.toList()
+        return DatosMedicosDto(pacientes.toList(), citas.toList(), diagnosticos,
+            tipos, medicamentos, recetas)
     }
 
     private data class HistorialRemoto(val id: String, val diagnosticos: List<DiagnosticoAnidado>?)
