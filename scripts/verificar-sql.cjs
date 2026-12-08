@@ -41,14 +41,23 @@ async function main() {
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/editar_diagnosticos.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/migrations/202612070004_vencimiento_citas.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/vencimiento_citas.sql'), 'utf8'));
-    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/permisos_firestore.sql'), 'utf8'));
-    await db.exec(readFileSync(resolve(__dirname, '../supabase/migrations/202612070006_justificativo_rechazo_cita.sql'), 'utf8'));
-    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/justificativo_rechazo.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/migrations/202612080001_recetas_tablas.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/migrations/202612080002_recetas_operaciones.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/recetas.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/vencimiento_citas.sql'), 'utf8'));
     await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/permisos_firestore.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/migrations/202612080003_justificativo_rechazo_cita.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/justificativo_rechazo.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/recetas.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/vencimiento_citas.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/permisos_firestore.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/diagnosticos.sql'), 'utf8'));
+    await db.exec(readFileSync(resolve(__dirname, '../supabase/tests/editar_diagnosticos.sql'), 'utf8'));
+    const tipos = await db.query('select count(*)::int as cantidad from public.tipos_medicamento');
+    if (tipos.rows[0].cantidad !== 12) throw new Error('No se sembraron los tipos de medicamento');
     const result = await db.query('select count(*)::int as cantidad from public.pacientes');
     if (result.rows[0].cantidad !== 1) throw new Error('La migración no conservó los datos previos o las pruebas dejaron datos');
-    console.log('SQL válido: contrato existente y separado compatibles, edición exclusiva de médicos y versiones, historial normalizado, conservación de datos, RPC interna, roles de Firestore, apellido opcional, transiciones y rollback verificados en PostgreSQL local.');
+    console.log('SQL válido: contrato existente y separado compatibles, edición exclusiva de médicos y versiones, historial normalizado, recetas con horarios y reglas de edición, conservación de datos, RPC interna, roles de Firestore, apellido opcional, transiciones y rollback verificados en PostgreSQL local.');
   } finally { await db.close(); }
 }
 main().catch(error => { console.error(error.code, error.message); process.exitCode = 1; });

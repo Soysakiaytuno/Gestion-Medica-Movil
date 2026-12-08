@@ -51,15 +51,16 @@ class InicioMedicoTest {
         val citas = CitaRepository(almacen)
         val historial = HistorialRepository(db)
         val diagnosticos = DiagnosticoRepository(almacen)
+        val recetas = com.example.appmedica.repository.RecetaRepository(almacen)
         val perfil = PerfilUsuario("medico", nombre, "demo@example.org", RolUsuario.MEDICO, true)
         compose.setContent {
             MaterialTheme {
                 if (compacto) {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.8f)) {
-                        Box(Modifier.size(280.dp, 420.dp)) { AppNavigation(pacientes, citas, perfil, historial, diagnosticos) }
+                        Box(Modifier.size(280.dp, 420.dp)) { AppNavigation(pacientes, citas, perfil, historial, diagnosticos, recetas) }
                     }
                 } else {
-                    AppNavigation(pacientes, citas, perfil, historial, diagnosticos)
+                    AppNavigation(pacientes, citas, perfil, historial, diagnosticos, recetas)
                 }
             }
         }

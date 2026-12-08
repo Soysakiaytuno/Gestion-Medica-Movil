@@ -31,7 +31,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.appmedica.model.Diagnostico
+import com.example.appmedica.model.EstadoReceta
+import com.example.appmedica.model.Medicamento
 import com.example.appmedica.model.Paciente
+import com.example.appmedica.model.Receta
+import com.example.appmedica.model.TipoMedicamento
 import com.example.appmedica.model.calcularEdad
 import com.example.appmedica.ui.components.BotonVolver
 import com.example.appmedica.ui.theme.*
@@ -45,7 +49,15 @@ fun HistorialMedicoScreen(
     onVolver: () -> Unit,
     onAgregarDiagnostico: (() -> Unit)? = null,
     onEditarDiagnostico: ((Diagnostico) -> Unit)? = null,
-    diagnosticos: List<Diagnostico> = emptyList()
+    diagnosticos: List<Diagnostico> = emptyList(),
+    recetas: List<Receta> = emptyList(),
+    medicamentos: List<Medicamento> = emptyList(),
+    tipos: List<TipoMedicamento> = emptyList(),
+    errorRecetas: String = "",
+    onNuevaReceta: (() -> Unit)? = null,
+    onEditarReceta: ((Receta) -> Unit)? = null,
+    onCambiarEstadoReceta: ((Receta, EstadoReceta) -> Unit)? = null,
+    onEliminarReceta: ((Receta) -> Unit)? = null
 ) {
     Scaffold(
         topBar = { TopBarHistorial(onVolver) },
@@ -190,6 +202,20 @@ fun HistorialMedicoScreen(
                                 diagnostico,
                                 onEditar = onEditarDiagnostico?.let { { it(diagnostico) } }
                             )
+                        }
+                    }
+                    item { EncabezadoRecetas(recetas.size, onNuevaReceta) }
+                    if (errorRecetas.isNotBlank()) {
+                        item { ErrorRecetas(errorRecetas) }
+                    }
+                    if (recetas.isEmpty()) {
+                        item { SinRecetas() }
+                    } else {
+                        items(recetas, key = { it.id }) { receta ->
+                            TarjetaReceta(receta, medicamentos, tipos,
+                                onEditar = onEditarReceta,
+                                onCambiarEstado = onCambiarEstadoReceta,
+                                onEliminar = onEliminarReceta)
                         }
                     }
                 }

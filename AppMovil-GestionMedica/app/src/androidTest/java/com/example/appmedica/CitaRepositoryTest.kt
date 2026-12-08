@@ -10,6 +10,8 @@ import com.example.appmedica.data.local.AppDatabase
 import com.example.appmedica.data.local.CitaEntity
 import com.example.appmedica.data.local.migrations.MIGRACION_2_3
 import com.example.appmedica.data.local.migrations.MIGRACION_3_4
+import com.example.appmedica.data.local.migrations.MIGRACION_4_5
+import com.example.appmedica.data.local.migrations.MIGRACION_5_6
 import com.example.appmedica.data.remote.*
 import com.example.appmedica.model.*
 import com.example.appmedica.repository.*
@@ -142,7 +144,7 @@ class CitaRepositoryTest {
         helperV3.close()
 
         val db = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-            .addMigrations(MIGRACION_2_3, MIGRACION_3_4)
+            .addMigrations(MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6)
             .build()
         try {
             val migrada = db.citaDao().observarPorId("c-v3").first()

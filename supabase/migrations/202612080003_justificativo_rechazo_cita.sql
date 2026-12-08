@@ -79,6 +79,11 @@ begin
         when 'responder_cita' then resultado := public.responder_cita(p_datos->>'p_id', p_datos->>'p_estado',
             p_datos->>'p_motivo_rechazo');
         when 'eliminar_cita' then resultado := public.eliminar_cita(p_datos->>'p_id');
+        when 'guardar_medicamento' then resultado := public.guardar_medicamento(p_datos->'p_medicamento');
+        when 'guardar_receta' then resultado := public.guardar_receta(p_datos->'p_receta');
+        when 'cambiar_estado_receta' then resultado := public.cambiar_estado_receta(p_datos->>'p_id',
+            p_datos->>'p_estado');
+        when 'eliminar_receta' then resultado := public.eliminar_receta(p_datos->>'p_id');
         else raise invalid_parameter_value using message = 'Operación desconocida';
     end case;
     perform set_config('app.perfil_verificado', '', true);
