@@ -175,7 +175,7 @@ fun AgendaCitasScreen(
             }
             if (!cargando && datos.error.isEmpty() && datos.pacientes.isEmpty()) Text("Primero agrega un paciente desde el inicio.")
         }
-        FiltrosCita(estado.filtro, onFiltro, esMedico)
+        FiltrosCita(estado.filtro, onFiltro)
         if (cargando) CircularProgressIndicator()
         if (consultaActual && datos.error.isNotEmpty()) Text(datos.error, color = TextoError)
         MensajeOperacion(estado)
@@ -187,35 +187,13 @@ fun AgendaCitasScreen(
             )
         }
         visibles.forEach { cita ->
-            if (esMedico) {
-                TarjetaAgendaMedica(cita, datos.pacientes.find { it.id == cita.pacienteId }) { onDetalle(cita.id) }
-            } else {
-            Card(onClick = { onDetalle(cita.id) }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AzulClaro)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val p = datos.pacientes.find { it.id == cita.pacienteId }
-                    Text(p?.let { nombrePaciente(it) } ?: "Paciente", style = MaterialTheme.typography.titleMedium)
-                    Text("${cita.fecha} · ${cita.hora}")
-                    Text(cita.motivo)
-                    Text("Estado: ${cita.estado.etiqueta}")
-                    Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Ver cita", color = AzulOscuro)
-                        Spacer(Modifier.width(4.dp))
-                        Icon(
-                            Icons.AutoMirrored.Outlined.ArrowForward,
-                            contentDescription = null,
-                            tint = AzulOscuro,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
-            }
+            TarjetaAgendaMedica(cita, datos.pacientes.find { it.id == cita.pacienteId }) { onDetalle(cita.id) }
         }
     }
 }
 
 @Composable
-private fun FiltrosCita(seleccion: EstadoCita?, onFiltro: (EstadoCita?) -> Unit, esMedico: Boolean) {
+private fun FiltrosCita(seleccion: EstadoCita?, onFiltro: (EstadoCita?) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -225,10 +203,10 @@ private fun FiltrosCita(seleccion: EstadoCita?, onFiltro: (EstadoCita?) -> Unit,
         opciones.forEach { (estado, texto) ->
             FilterChip(selected = seleccion == estado, onClick = { onFiltro(estado) },
                 label = { Text(texto) },
-                colors = if (esMedico) FilterChipDefaults.filterChipColors(
+                colors = FilterChipDefaults.filterChipColors(
                     containerColor = FondoBlanco, labelColor = AzulPrincipal,
                     selectedContainerColor = AzulPrincipal, selectedLabelColor = FondoBlanco
-                ) else FilterChipDefaults.filterChipColors())
+                ))
         }
     }
 }
