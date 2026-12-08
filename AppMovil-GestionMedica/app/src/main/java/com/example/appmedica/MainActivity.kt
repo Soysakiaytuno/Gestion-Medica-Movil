@@ -4,6 +4,21 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.compose.ui.platform.LocalContext
+import com.example.appmedica.model.PerfilUsuario
+import com.example.appmedica.viewmodel.SesionMedicaViewModel
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -112,7 +127,15 @@ private fun SesionMedica(perfil: PerfilUsuario, cerrarSesion: () -> Unit) {
             SesionMedicaViewModel(context.applicationContext, perfil)
         }
         val sync by sesion.estado.collectAsStateWithLifecycle()
-        LaunchedEffect(sesion) { sesion.actualizar() }
+        val cicloDeVida = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(sesion, cicloDeVida) {
+            cicloDeVida.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (isActive) {
+                    sesion.actualizar()
+                    delay(30_000)
+                }
+            }
+        }
 
         // Guarda el perfil y activa la revisión periódica de avisos (cada ~15 min)
         LaunchedEffect(perfil) {

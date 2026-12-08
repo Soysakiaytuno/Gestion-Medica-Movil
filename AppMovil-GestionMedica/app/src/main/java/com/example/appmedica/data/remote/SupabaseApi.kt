@@ -34,7 +34,8 @@ data class CitaDto(
 }
 
 data class DatosMedicosDto(val pacientes: List<PacienteDto>, val citas: List<CitaDto>,
-    val diagnosticos: List<DiagnosticoDto> = emptyList())
+    val diagnosticos: List<DiagnosticoDto> = emptyList(),
+    @SerializedName("servidor_ahora") val servidorAhora: String? = null)
 data class GuardarPacientePeticion(val p_paciente: PacienteDto)
 data class EliminarPeticion(val p_id: String)
 data class GuardarCitaPeticion(val p_id: String?, val p_paciente_id: String,
