@@ -10,7 +10,10 @@ revoke all on public.tipos_medicamento, public.medicamentos, public.recetas,
     public.item_receta, public.horas from public, anon, authenticated;
 
 -- Catálogo completo para todos; recetas filtradas por el perfil, igual que citas.
-create or replace function public.datos_medicos() returns jsonb
+-- Se amplía datos_medicos_sin_vencimiento, no datos_medicos: desde la migración
+-- 202612070004 esta última es un envoltorio que vence las citas y agrega
+-- servidor_ahora. Redefinirla aquí borraría ese envoltorio.
+create or replace function public.datos_medicos_sin_vencimiento() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare perfil public.perfil_verificado := public.mi_perfil();
 begin

@@ -90,6 +90,12 @@ object RecordatorioMedicamento {
         leer(context).forEach { programar(context, it) }
     }
 
+    /** Al cerrar sesion no deben quedar alarmas de la cuenta anterior. */
+    fun cancelarTodos(context: Context) {
+        leer(context).forEach { cancelar(context, it.id) }
+        prefs(context).edit().remove(CLAVE).apply()
+    }
+
     fun avisoPorId(context: Context, id: String): Aviso? = leer(context).firstOrNull { it.id == id }
 
     /** Programa la próxima toma. Si ya no quedan, cancela lo que hubiera. */

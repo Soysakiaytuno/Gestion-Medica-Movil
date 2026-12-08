@@ -15,6 +15,7 @@ class AlmacenMedico(
     private val api: () -> SupabaseApi,
     private val token: suspend () -> String
 ) {
+    val reloj = RelojCitas()
     private val mutex = Mutex()
 
     suspend fun actualizar() = ejecutar { datos(it) }
@@ -70,6 +71,7 @@ class AlmacenMedico(
                 database.recetaDao().insertarItems(items.map { it.toEntity() })
                 database.recetaDao().insertarHoras(horas)
             }
+            reloj.confirmar(datos.servidorAhora)
         } catch (e: CancellationException) { throw e
         } catch (e: ErrorOperacion) { throw e
         } catch (e: Exception) {

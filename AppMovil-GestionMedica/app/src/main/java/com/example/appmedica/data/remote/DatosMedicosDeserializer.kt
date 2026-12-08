@@ -37,6 +37,7 @@ internal class DatosMedicosDeserializer : JsonDeserializer<DatosMedicosDto> {
         val recetas = context.deserialize<Array<RecetaDto>>(
             objeto.get("recetas"), Array<RecetaDto>::class.java)?.toList()
         return DatosMedicosDto(pacientes.toList(), citas.toList(), diagnosticos,
+            objeto.get("servidor_ahora")?.takeUnless { it.isJsonNull }?.asString,
             tipos, medicamentos, recetas)
     }
 

@@ -35,6 +35,7 @@ data class CitaDto(
 
 data class DatosMedicosDto(val pacientes: List<PacienteDto>, val citas: List<CitaDto>,
     val diagnosticos: List<DiagnosticoDto> = emptyList(),
+    @SerializedName("servidor_ahora") val servidorAhora: String? = null,
     @SerializedName("tipos_medicamento") val tiposMedicamento: List<TipoMedicamentoDto>? = null,
     val medicamentos: List<CatalogoMedicamentoDto>? = null,
     val recetas: List<RecetaDto>? = null)
