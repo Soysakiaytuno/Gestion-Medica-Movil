@@ -24,21 +24,17 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.appmedica.data.remote.RetrofitClient
 import com.example.appmedica.model.PerfilUsuario
 import com.example.appmedica.model.EstadoReceta
 import com.example.appmedica.model.tomasDelDia
 import com.example.appmedica.model.Receta
 import com.example.appmedica.model.RolUsuario
-import com.example.appmedica.repository.CatalogoMedicamentosRepository
 import com.example.appmedica.repository.HistorialRepository
 import com.example.appmedica.repository.DiagnosticoRepository
 import com.example.appmedica.repository.PacienteRepository
 import com.example.appmedica.repository.RecetaRepository
 import com.example.appmedica.ui.components.ContenidoActualizable
-import com.example.appmedica.viewmodel.CatalogoMedicamentosEstado
 import com.example.appmedica.ui.components.BotonVolver
-import com.example.appmedica.ui.screens.CatalogoMedicamentosScreen
 import com.example.appmedica.ui.screens.HistorialMedicoScreen
 import com.example.appmedica.ui.screens.InicioPacienteScreen
 import com.example.appmedica.ui.screens.InicioScreen
@@ -53,7 +49,6 @@ import com.example.appmedica.ui.theme.AzulPrincipal
 import com.example.appmedica.ui.theme.FondoBlanco
 import com.example.appmedica.ui.theme.TextoOscuro
 import com.example.appmedica.viewmodel.BuscarPacienteViewModel
-import com.example.appmedica.viewmodel.CatalogoMedicamentosViewModel
 import com.example.appmedica.viewmodel.HistorialViewModel
 import com.example.appmedica.viewmodel.RegistroViewModel
 import com.example.appmedica.viewmodel.RecetarViewModel
@@ -76,7 +71,6 @@ private const val INICIO_PACIENTE = "inicio_paciente"
 private const val REGISTRAR_PACIENTE = "registrar_paciente"
 private const val HISTORIAL_MEDICO = "historial_medico"
 private const val PACIENTE_ID = "pacienteId"
-private const val CATALOGO_MEDICAMENTOS = "catalogo_medicamentos"
 private const val RECETAR = "recetar"
 private const val RECETAR_PACIENTE = "recetar_paciente"
 private const val RECETAR_EDITAR = "recetar_editar"
@@ -236,10 +230,7 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                 RecetarScreen(
                     vm = recetar,
                     onCancelar = volver,
-                    onGuardada = volver,
-                    onVerCatalogoOpenFda = {
-                        navController.navigate(CATALOGO_MEDICAMENTOS) { launchSingleTop = true }
-                    }
+                    onGuardada = volver
                 )
             }
         }
@@ -256,10 +247,7 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                     RecetarViewModel(recetasRepository, repository)
                 }
                 LaunchedEffect(pacienteDestino) { recetar.empezar(pacienteDestino) }
-                RecetarScreen(recetar, onCancelar = volver, onGuardada = volver,
-                    onVerCatalogoOpenFda = {
-                        navController.navigate(CATALOGO_MEDICAMENTOS) { launchSingleTop = true }
-                    })
+                RecetarScreen(recetar, onCancelar = volver, onGuardada = volver)
             }
         }
 
@@ -275,10 +263,7 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                     RecetarViewModel(recetasRepository, repository)
                 }
                 LaunchedEffect(recetaDestino) { recetar.cargarParaEditar(recetaDestino) }
-                RecetarScreen(recetar, onCancelar = volver, onGuardada = volver,
-                    onVerCatalogoOpenFda = {
-                        navController.navigate(CATALOGO_MEDICAMENTOS) { launchSingleTop = true }
-                    })
+                RecetarScreen(recetar, onCancelar = volver, onGuardada = volver)
             }
         }
 
@@ -301,24 +286,6 @@ fun AppNavigation(repository: PacienteRepository, citasRepository: CitaRepositor
                     nombre = medicamento?.nombre.orEmpty(),
                     tipo = tiposDetalle.firstOrNull { it.id == medicamento?.tipoId },
                     item = item, receta = receta, onVolver = volver)
-            }
-        }
-
-        composable(CATALOGO_MEDICAMENTOS) {
-            if (!esMedico) {
-                RutaRestringida(
-                    mensaje = "Esta sección es exclusiva para personal médico.",
-                    alRedirigir = redirigirAlInicio,
-                    onVolver = volver
-                )
-            } else {
-                val catalogo: CatalogoMedicamentosViewModel = viewModel {
-                    CatalogoMedicamentosViewModel(CatalogoMedicamentosRepository(RetrofitClient.apiService))
-                }
-                val estado by catalogo.estado.collectAsStateWithLifecycle()
-                ContenidoActualizable(estado is CatalogoMedicamentosEstado.Loading, catalogo::cargar) {
-                    CatalogoMedicamentosScreen(estado, reintentar = catalogo::cargar, volver = volver)
-                }
             }
         }
 

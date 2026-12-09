@@ -8,7 +8,7 @@ import com.example.appmedica.data.local.TipoMedicamentoEntity
 import com.example.appmedica.model.EstadoReceta
 import com.google.gson.annotations.SerializedName
 
-// El nombre lleva "Catalogo" porque MedicamentoDto ya existe para openFDA.
+// El nombre lleva "Catalogo" para distinguirlo de los modelos de dominio.
 data class TipoMedicamentoDto(
     val id: String,
     val nombre: String,
