@@ -18,17 +18,20 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.appmedica.model.ItemReceta
+import com.example.appmedica.model.Medicamento
 import com.example.appmedica.model.Paciente
 import com.example.appmedica.model.TipoMedicamento
 import com.example.appmedica.model.medicamentosDuplicados
 import com.example.appmedica.model.sinDecimalesInutiles
 import com.example.appmedica.ui.components.CampoFormulario
 import com.example.appmedica.ui.components.PasoFormulario
+import com.example.appmedica.ui.components.coloresCampoReceta
 import com.example.appmedica.ui.theme.*
 import com.example.appmedica.viewmodel.PasoReceta
 import com.example.appmedica.viewmodel.RecetarEstado
@@ -38,8 +41,7 @@ import com.example.appmedica.viewmodel.RecetarViewModel
 fun RecetarScreen(
     vm: RecetarViewModel,
     onCancelar: () -> Unit,
-    onGuardada: () -> Unit,
-    onVerCatalogoOpenFda: () -> Unit
+    onGuardada: () -> Unit
 ) {
     val estado by vm.estado.collectAsStateWithLifecycle()
     val pacientes by vm.pacientes.collectAsStateWithLifecycle()
@@ -88,6 +90,7 @@ fun RecetarScreen(
         PasoReceta.MEDICAMENTO -> {
             var creando by rememberSaveable { mutableStateOf(false) }
             val tipo = tipoDe(estado.borrador.medicamentoId)
+            val elegido = estado.borrador.medicamentoId.isNotBlank()
             PasoFormulario(
                 titulo = titulo, subtitulo = subtitulo, icono = Icons.Outlined.Add,
                 encabezado = "Recetar medicamento",
@@ -97,77 +100,52 @@ fun RecetarScreen(
                 mensajeError = estado.mensajeError,
                 onPrimario = vm::siguiente, onVolver = volverAtras, onSecundario = onCancelar
             ) {
-                if (estado.borrador.medicamentoId.isBlank()) {
-                    CampoFormulario(
-                        etiqueta = "Nombre del medicamento", valor = estado.busquedaMedicamento,
-                        placeholder = "Ej. Paracetamol",
-                        ayuda = "Escribe para buscarlo en el catálogo.",
-                        error = estado.errores.medicamento, habilitado = true,
-                        trailingIcon = { Icon(Icons.Outlined.Search, null, tint = AzulOscuro) },
-                        onCambiar = vm::buscarMedicamento
-                    )
-                    val coincidencias = medicamentos.filter {
-                        estado.busquedaMedicamento.isBlank() ||
-                            it.nombre.contains(estado.busquedaMedicamento.trim(), true)
-                    }
-                    Superficie {
-                        coincidencias.take(6).forEach { medicamento ->
-                            val nombreTipo = tipos.firstOrNull { it.id == medicamento.tipoId }?.nombre.orEmpty()
-                            FilaSeleccionable(
-                                titulo = medicamento.nombre, detalle = nombreTipo, elegido = false,
-                                onClick = { vm.elegirMedicamento(medicamento.id) }
+                SelectorMedicamento(
+                    medicamentos = medicamentos, tipos = tipos,
+                    seleccionado = estado.borrador.medicamentoId,
+                    busqueda = estado.busquedaMedicamento,
+                    error = estado.errores.medicamento, habilitado = !estado.guardando,
+                    onBuscar = vm::buscarMedicamento, onElegir = vm::elegirMedicamento,
+                    onCrear = { creando = true }
+                )
+                // La tarjeta se queda siempre: así el formulario no salta cuando
+                // el tipo elegido no usa concentración.
+                Tarjeta("Dosis") {
+                    if (!elegido) {
+                        Text("Elige un medicamento para indicar la dosis.",
+                            color = AzulMedio, style = MaterialTheme.typography.bodyMedium)
+                    } else {
+                        // La concentración solo aparece si el tipo la define.
+                        if (tipo?.unidadConcentracion != null) {
+                            CampoFormulario(
+                                etiqueta = "Concentración (${tipo.unidadConcentracion})",
+                                valor = estado.borrador.concentracion, placeholder = "Ej. 500",
+                                ayuda = "Cuánto principio activo tiene cada ${tipo.unidadCantidad}.",
+                                error = estado.errores.concentracion, habilitado = !estado.guardando,
+                                numerico = true, onCambiar = vm::cambiarConcentracion
                             )
                         }
-                        if (coincidencias.isEmpty()) {
-                            Text("No hay medicamentos que coincidan.",
-                                Modifier.padding(16.dp), color = AzulMedio,
-                                style = MaterialTheme.typography.bodyMedium)
-                        }
-                        HorizontalDivider(color = AzulPildora)
-                        TextButton(onClick = { creando = true }, Modifier.fillMaxWidth()) {
-                            Icon(Icons.Outlined.Add, null, tint = AzulOscuro)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Crear nuevo medicamento", color = AzulOscuro)
-                        }
-                    }
-                    TextButton(onClick = onVerCatalogoOpenFda) {
-                        Text("Consultar medicamentos", color = AzulMedio)
-                    }
-                } else {
-                    MedicamentoElegido(
-                        nombre = nombreDe(estado.borrador.medicamentoId),
-                        tipo = tipo?.nombre.orEmpty(),
-                        onCambiar = { vm.elegirMedicamento("") }
-                    )
-                    // La concentración solo aparece si el tipo la define.
-                    if (tipo?.unidadConcentracion != null) {
                         CampoFormulario(
-                            etiqueta = "Concentración (${tipo.unidadConcentracion})",
-                            valor = estado.borrador.concentracion, placeholder = "Ej. 500",
-                            ayuda = "Cuánto principio activo tiene cada ${tipo.unidadCantidad}.",
-                            error = estado.errores.concentracion, habilitado = true, numerico = true,
-                            onCambiar = vm::cambiarConcentracion
+                            etiqueta = "Cantidad por toma" + (tipo?.let { " (${it.unidadCantidad})" } ?: ""),
+                            valor = estado.borrador.cantidad, placeholder = "Ej. 2",
+                            ayuda = "Cuánto debe tomar cada vez.",
+                            error = estado.errores.cantidad, habilitado = !estado.guardando,
+                            numerico = true, onCambiar = vm::cambiarCantidad
                         )
                     }
-                    CampoFormulario(
-                        etiqueta = "Cantidad por toma" + (tipo?.let { " (${it.unidadCantidad})" } ?: ""),
-                        valor = estado.borrador.cantidad, placeholder = "Ej. 2",
-                        ayuda = "Cuánto debe tomar cada vez.",
-                        error = estado.errores.cantidad, habilitado = true, numerico = true,
-                        onCambiar = vm::cambiarCantidad
-                    )
-                    CampoFormulario(
-                        etiqueta = "Indicaciones (opcional)", valor = estado.borrador.notas,
-                        placeholder = "Ej. Después de comer",
-                        ayuda = "Se muestran al paciente junto al recordatorio.",
-                        error = null, habilitado = true, multilinea = true,
-                        onCambiar = vm::cambiarNotas
-                    )
                 }
+                CampoFormulario(
+                    etiqueta = "Indicaciones (opcional)", valor = estado.borrador.notas,
+                    placeholder = "Ej. Después de comer",
+                    ayuda = "Se muestran al paciente junto al recordatorio.",
+                    error = null, habilitado = !estado.guardando, multilinea = true,
+                    onCambiar = vm::cambiarNotas
+                )
             }
             if (creando) {
                 DialogoNuevoMedicamento(
                     tipos = tipos, ocupado = estado.guardando,
+                    nombreInicial = estado.busquedaMedicamento.trim(),
                     onCerrar = { creando = false },
                     onCrear = { nombre, tipoId -> vm.crearMedicamento(nombre, tipoId); creando = false }
                 )
@@ -317,16 +295,91 @@ private fun FilaSeleccionable(titulo: String, detalle: String, elegido: Boolean,
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MedicamentoElegido(nombre: String, tipo: String, onCambiar: () -> Unit) {
-    Surface(color = AzulClaro, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(nombre, color = AzulPrincipal, style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold)
-                Text(tipo, color = AzulMedio, style = MaterialTheme.typography.bodySmall)
+private fun SelectorMedicamento(
+    medicamentos: List<Medicamento>,
+    tipos: List<TipoMedicamento>,
+    seleccionado: String,
+    busqueda: String,
+    error: String?,
+    habilitado: Boolean,
+    onBuscar: (String) -> Unit,
+    onElegir: (String) -> Unit,
+    onCrear: () -> Unit
+) {
+    val focus = LocalFocusManager.current
+    var abierto by remember { mutableStateOf(false) }
+    val elegido = medicamentos.firstOrNull { it.id == seleccionado }
+    // Con medicamento elegido el campo muestra su nombre; si no, lo que se escribe.
+    val texto = elegido?.nombre ?: busqueda
+    val nombreTipo = tipos.firstOrNull { it.id == elegido?.tipoId }?.nombre.orEmpty()
+    val coincidencias = medicamentos.filter {
+        busqueda.isBlank() || it.nombre.contains(busqueda.trim(), true)
+    }
+    val desplegado = abierto && habilitado
+    ExposedDropdownMenuBox(expanded = desplegado, onExpandedChange = { abierto = it }) {
+        OutlinedTextField(
+            value = texto,
+            onValueChange = { nuevo ->
+                // Escribir encima descarta el medicamento elegido y su dosis.
+                if (seleccionado.isNotBlank()) onElegir("")
+                onBuscar(nuevo)
+                abierto = true
+            },
+            label = { Text("Nombre del medicamento") },
+            placeholder = { Text("Ej. Paracetamol") },
+            supportingText = {
+                Text(error ?: nombreTipo.ifBlank { "Escribe para buscarlo en el catálogo." })
+            },
+            isError = error != null, enabled = habilitado, singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = desplegado) },
+            colors = coloresCampoReceta(),
+            modifier = Modifier.fillMaxWidth()
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+        )
+        ExposedDropdownMenu(
+            expanded = desplegado,
+            onDismissRequest = { abierto = false },
+            containerColor = FondoBlanco
+        ) {
+            if (coincidencias.isEmpty()) {
+                DropdownMenuItem(
+                    text = { Text("No hay medicamentos que coincidan.") },
+                    onClick = {}, enabled = false,
+                    colors = MenuDefaults.itemColors(disabledTextColor = AzulMedio)
+                )
             }
-            TextButton(onClick = onCambiar) { Text("Cambiar", color = AzulOscuro) }
+            coincidencias.take(8).forEach { medicamento ->
+                val nombre = tipos.firstOrNull { it.id == medicamento.tipoId }?.nombre.orEmpty()
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(medicamento.nombre, color = AzulPrincipal,
+                                style = MaterialTheme.typography.bodyLarge)
+                            if (nombre.isNotBlank()) {
+                                Text(nombre, color = AzulMedio,
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    },
+                    onClick = { abierto = false; focus.clearFocus(); onElegir(medicamento.id) }
+                )
+            }
+            HorizontalDivider(color = AzulPildora)
+            // Crear va al final: es lo que se hace cuando la búsqueda no encuentra nada.
+            DropdownMenuItem(
+                leadingIcon = { Icon(Icons.Outlined.Add, null, tint = AzulOscuro) },
+                text = {
+                    Text(
+                        if (busqueda.isBlank()) "Crear nuevo medicamento"
+                        else "Crear «${busqueda.trim()}»",
+                        color = AzulOscuro
+                    )
+                },
+                onClick = { abierto = false; focus.clearFocus(); onCrear() }
+            )
         }
     }
 }
@@ -379,10 +432,11 @@ private fun TarjetaMedicamento(
 
 @Composable
 private fun DialogoNuevoMedicamento(
-    tipos: List<TipoMedicamento>, ocupado: Boolean,
+    tipos: List<TipoMedicamento>, ocupado: Boolean, nombreInicial: String,
     onCerrar: () -> Unit, onCrear: (String, String) -> Unit
 ) {
-    var nombre by rememberSaveable { mutableStateOf("") }
+    // Arranca con lo que el médico ya había escrito en la búsqueda.
+    var nombre by rememberSaveable { mutableStateOf(nombreInicial) }
     var tipoId by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onCerrar,
@@ -396,7 +450,7 @@ private fun DialogoNuevoMedicamento(
             ) {
                 CampoFormulario(
                     etiqueta = "Nombre", valor = nombre, placeholder = "Ej. Amoxicilina",
-                    ayuda = "Se agrega al catálogo compartido.", error = null,
+                    ayuda = "Se agrega al catálogo.", error = null,
                     habilitado = !ocupado, onCambiar = { nombre = it }
                 )
                 Text("Presentación", color = AzulOscuro,
@@ -428,12 +482,22 @@ private fun DialogoNuevoMedicamento(
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = { onCrear(nombre, tipoId) },
-                enabled = nombre.isNotBlank() && tipoId.isNotBlank() && !ocupado
-            ) { Text("Crear", color = AzulOscuro, fontWeight = FontWeight.SemiBold) }
+                enabled = nombre.isNotBlank() && tipoId.isNotBlank() && !ocupado,
+                colors = ButtonDefaults.buttonColors(containerColor = AzulPrincipal,
+                    contentColor = FondoBlanco, disabledContainerColor = AzulPildora,
+                    disabledContentColor = AzulPrincipal)
+            ) { Text("Crear") }
         },
-        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar", color = AzulMedio) } }
+        dismissButton = {
+            OutlinedButton(
+                onClick = onCerrar, enabled = !ocupado,
+                border = BorderStroke(1.dp, AzulPrincipal),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = FondoBlanco,
+                    contentColor = AzulPrincipal)
+            ) { Text("Cancelar") }
+        }
     )
 }
 

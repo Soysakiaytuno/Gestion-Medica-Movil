@@ -135,7 +135,11 @@ class RecetarViewModel(
         }
     }
 
-    fun buscarPaciente(texto: String) { mutable.value = mutable.value.copy(busquedaPaciente = texto) }
+    fun buscarPaciente(texto: String) {
+        val actual = mutable.value
+        mutable.value = actual.copy(
+            busquedaPaciente = texto, errores = actual.errores.copy(paciente = null))
+    }
 
     fun elegirPaciente(id: String) {
         mutable.value = mutable.value.copy(pacienteId = id, errores = ErroresReceta())
@@ -143,46 +147,68 @@ class RecetarViewModel(
 
     // ---- paso 2: medicamento ----
 
-    fun buscarMedicamento(texto: String) { mutable.value = mutable.value.copy(busquedaMedicamento = texto) }
+    fun buscarMedicamento(texto: String) {
+        val actual = mutable.value
+        mutable.value = actual.copy(
+            busquedaMedicamento = texto, errores = actual.errores.copy(medicamento = null))
+    }
 
     fun elegirMedicamento(id: String) {
         val actual = mutable.value
-        // Al limpiar la selección (botón Cambiar) se conserva lo escrito: puede
-        // que el médico solo se haya equivocado de medicamento, no de dosis.
-        val concentracion = when {
-            id.isBlank() -> actual.borrador.concentracion
-            tipoDe(id)?.unidadConcentracion == null -> ""
-            else -> actual.borrador.concentracion
-        }
+        // Volver a elegir el mismo medicamento no borra nada: solo cambiar de
+        // medicamento limpia la dosis, porque las unidades ya no coinciden.
+        if (id == actual.borrador.medicamentoId) return
         mutable.value = actual.copy(
             busquedaMedicamento = "",
-            borrador = actual.borrador.copy(medicamentoId = id, concentracion = concentracion),
-            errores = actual.errores.copy(medicamento = null)
+            borrador = actual.borrador.copy(
+                medicamentoId = id, concentracion = "", cantidad = "", notas = ""),
+            errores = actual.errores.copy(
+                medicamento = null, concentracion = null, cantidad = null)
         )
     }
 
-    fun cambiarConcentracion(valor: String) = editarBorrador { it.copy(concentracion = valor) }
-    fun cambiarCantidad(valor: String) = editarBorrador { it.copy(cantidad = valor) }
+    fun cambiarConcentracion(valor: String) =
+        editarBorrador({ it.copy(concentracion = null) }) { it.copy(concentracion = valor) }
+
+    fun cambiarCantidad(valor: String) =
+        editarBorrador({ it.copy(cantidad = null) }) { it.copy(cantidad = valor) }
+
     fun cambiarNotas(valor: String) = editarBorrador { it.copy(notas = valor) }
-    fun cambiarFechaInicio(valor: String) = editarBorrador { it.copy(fechaInicio = valor) }
-    fun cambiarFechaFin(valor: String) = editarBorrador { it.copy(fechaFin = valor) }
+
+    fun cambiarFechaInicio(valor: String) =
+        editarBorrador({ it.copy(fechaInicio = null) }) { it.copy(fechaInicio = valor) }
+
+    fun cambiarFechaFin(valor: String) =
+        editarBorrador({ it.copy(fechaFin = null) }) { it.copy(fechaFin = valor) }
 
     // ---- paso 3: horarios ----
 
-    fun cambiarHora(indice: Int, valor: String) = editarBorrador { borrador ->
-        borrador.copy(horas = borrador.horas.toMutableList().also { it[indice] = valor })
-    }
+    fun cambiarHora(indice: Int, valor: String) =
+        editarBorrador({ it.copy(horas = null) }) { borrador ->
+            borrador.copy(horas = borrador.horas.toMutableList().also { it[indice] = valor })
+        }
 
-    fun agregarHora() = editarBorrador { it.copy(horas = it.horas + "") }
+    fun agregarHora() = editarBorrador({ it.copy(horas = null) }) { it.copy(horas = it.horas + "") }
 
     /** Nunca se borra la última: un tratamiento sin horario no notifica nada. */
-    fun quitarHora(indice: Int) = editarBorrador { borrador ->
+    fun quitarHora(indice: Int) = editarBorrador({ it.copy(horas = null) }) { borrador ->
         if (borrador.horas.size <= 1) borrador
         else borrador.copy(horas = borrador.horas.filterIndexed { i, _ -> i != indice })
     }
 
-    private fun editarBorrador(cambio: (BorradorMedicamento) -> BorradorMedicamento) {
-        mutable.value = mutable.value.copy(borrador = cambio(mutable.value.borrador))
+    /**
+     * Al escribir se borra el error de ese campo: el aviso en rojo dejó de ser
+     * cierto en cuanto el médico empezó a corregirlo.
+     */
+    private fun editarBorrador(
+        limpiarError: (ErroresReceta) -> ErroresReceta = { it },
+        cambio: (BorradorMedicamento) -> BorradorMedicamento
+    ) {
+        val actual = mutable.value
+        mutable.value = actual.copy(
+            borrador = cambio(actual.borrador),
+            errores = limpiarError(actual.errores)
+        )
     }
 
     // ---- navegación entre pasos ----
@@ -324,6 +350,7 @@ class RecetarViewModel(
             historial = actual.historial + actual.paso,
             agregados = lista,
             borrador = BorradorMedicamento(),
+            busquedaMedicamento = "",
             errores = ErroresReceta()
         )
     }
@@ -336,6 +363,7 @@ class RecetarViewModel(
             paso = PasoReceta.MEDICAMENTO,
             historial = actual.historial + actual.paso,
             borrador = BorradorMedicamento(),
+            busquedaMedicamento = "",
             errores = ErroresReceta()
         )
     }
@@ -347,6 +375,7 @@ class RecetarViewModel(
             paso = PasoReceta.MEDICAMENTO,
             historial = actual.historial + actual.paso,
             borrador = borradorDe(item, posicion),
+            busquedaMedicamento = "",
             errores = ErroresReceta()
         )
     }

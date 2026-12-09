@@ -56,21 +56,25 @@ fun CampoFormulario(
             imeAction = if (multilinea) ImeAction.Default else ImeAction.Next
         ),
         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = AzulClaro.copy(alpha = .35f),
-            unfocusedContainerColor = AzulClaro.copy(alpha = .2f),
-            disabledContainerColor = AzulClaro.copy(alpha = .2f),
-            focusedBorderColor = AzulOscuro, unfocusedBorderColor = AzulPildora,
-            focusedLabelColor = AzulOscuro, unfocusedLabelColor = AzulOscuro,
-            focusedTextColor = TextoOscuro, unfocusedTextColor = TextoOscuro,
-            focusedPlaceholderColor = AzulMedio, unfocusedPlaceholderColor = AzulMedio,
-            focusedSupportingTextColor = AzulMedio, unfocusedSupportingTextColor = AzulMedio,
-            cursorColor = AzulPrincipal, errorBorderColor = TextoError,
-            errorLabelColor = TextoError, errorSupportingTextColor = TextoError,
-            errorTextColor = TextoOscuro, errorContainerColor = AzulClaro.copy(alpha = .2f)
-        )
+        colors = coloresCampoReceta()
     )
 }
+
+/** Paleta celeste de los campos del flujo de receta. */
+@Composable
+fun coloresCampoReceta() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = AzulClaro.copy(alpha = .35f),
+    unfocusedContainerColor = AzulClaro.copy(alpha = .2f),
+    disabledContainerColor = AzulClaro.copy(alpha = .2f),
+    focusedBorderColor = AzulOscuro, unfocusedBorderColor = AzulPildora,
+    focusedLabelColor = AzulOscuro, unfocusedLabelColor = AzulOscuro,
+    focusedTextColor = TextoOscuro, unfocusedTextColor = TextoOscuro,
+    focusedPlaceholderColor = AzulMedio, unfocusedPlaceholderColor = AzulMedio,
+    focusedSupportingTextColor = AzulMedio, unfocusedSupportingTextColor = AzulMedio,
+    cursorColor = AzulPrincipal, errorBorderColor = TextoError,
+    errorLabelColor = TextoError, errorSupportingTextColor = TextoError,
+    errorTextColor = TextoOscuro, errorContainerColor = AzulClaro.copy(alpha = .2f)
+)
 
 /**
  * Armazón de cada paso: barra azul con título y subtítulo arriba, acciones
@@ -95,7 +99,7 @@ fun PasoFormulario(
 ) {
     val focus = LocalFocusManager.current
     Scaffold(
-        modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding(),
+        modifier = Modifier.fillMaxSize().navigationBarsPadding().imePadding(),
         containerColor = FondoBlanco,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
@@ -119,27 +123,28 @@ fun PasoFormulario(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    // Mismas medidas y color que Nueva Cita / Registrar Paciente.
                     Button(
                         onClick = { focus.clearFocus(); onPrimario() },
                         enabled = primarioHabilitado && !ocupado,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = AzulOscuro,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = AzulPrincipal,
                             contentColor = FondoBlanco, disabledContainerColor = AzulPildora,
                             disabledContentColor = AzulPrincipal)
                     ) {
                         if (ocupado) {
-                            CircularProgressIndicator(Modifier.size(18.dp), color = AzulPrincipal, strokeWidth = 2.dp)
+                            CircularProgressIndicator(Modifier.size(18.dp), color = FondoBlanco, strokeWidth = 2.dp)
                             Spacer(Modifier.width(10.dp))
                         }
-                        Text(if (ocupado) "Guardando…" else textoPrimario, fontWeight = FontWeight.SemiBold)
+                        Text(if (ocupado) "Guardando…" else textoPrimario)
                     }
                     OutlinedButton(
                         onClick = { focus.clearFocus(); onSecundario() }, enabled = !ocupado,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, AzulPildora),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = AzulOscuro)
-                    ) { Text(textoSecundario, fontWeight = FontWeight.Medium) }
+                        modifier = Modifier.fillMaxWidth(),
+                        border = BorderStroke(1.dp, AzulPrincipal),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = FondoBlanco,
+                            contentColor = AzulPrincipal)
+                    ) { Text(textoSecundario) }
                 }
             }
         }
