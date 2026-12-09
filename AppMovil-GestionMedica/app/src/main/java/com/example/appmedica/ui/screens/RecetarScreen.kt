@@ -131,7 +131,7 @@ fun RecetarScreen(
                         }
                     }
                     TextButton(onClick = onVerCatalogoOpenFda) {
-                        Text("Consultar catálogo openFDA", color = AzulMedio)
+                        Text("Consultar medicamentos", color = AzulMedio)
                     }
                 } else {
                     MedicamentoElegido(

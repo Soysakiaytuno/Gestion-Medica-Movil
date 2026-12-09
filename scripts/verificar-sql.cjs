@@ -8,7 +8,8 @@ async function main() {
     await db.exec(`
       create role anon;
       create role authenticated;
-      create role service_role;
+      create role service_role bypassrls;
+      alter default privileges in schema public grant select on tables to service_role;
       create schema auth;
       create function auth.jwt() returns jsonb language sql stable as
         $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;

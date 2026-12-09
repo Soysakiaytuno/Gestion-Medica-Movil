@@ -21,7 +21,7 @@ class VencimientoCitasTest {
         try {
             val api = ApiMedicaPrueba()
             val cita = CitaDto("c", "pac-1", "2030-01-02", "10:00", "Control", EstadoCita.PENDIENTE)
-            api.respuesta = DatosMedicosDto(listOf(pacienteRemoto()), listOf(cita))
+            api.respuesta = datosMedicosPrueba(listOf(pacienteRemoto()), listOf(cita))
             val medico = AlmacenMedico(medicoDb, { api }, { "medico-demo" })
             val paciente = AlmacenMedico(pacienteDb, { api }, { "paciente-demo" })
             medico.actualizar()

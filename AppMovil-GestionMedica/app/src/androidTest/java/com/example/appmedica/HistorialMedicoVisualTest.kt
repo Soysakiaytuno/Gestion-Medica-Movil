@@ -13,6 +13,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -168,7 +170,7 @@ class HistorialMedicoVisualTest {
         verificarEncabezadoYFichaPaciente(totalDiagnosticos = 0)
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Un historial por comenzar"))
         compose.onNodeWithText("Historial de atenciones").assertIsDisplayed()
-        compose.onNodeWithText("0").assertIsDisplayed()
+        compose.onAllNodesWithText("0").assertCountEquals(2)
         compose.onNodeWithText("Un historial por comenzar").assertIsDisplayed()
         compose.onNodeWithText("Este paciente aún no tiene diagnósticos registrados.").assertIsDisplayed()
 

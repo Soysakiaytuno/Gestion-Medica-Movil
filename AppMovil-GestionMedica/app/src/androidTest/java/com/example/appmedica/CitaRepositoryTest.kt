@@ -35,7 +35,7 @@ class CitaRepositoryTest {
             val repo = CitaRepository(almacen)
             val manana = LocalDate.now().plusDays(1).toString()
             val cita = CitaDto("c1", "pac-1", manana, "10:00", "Control", EstadoCita.PENDIENTE)
-            api.respuesta = DatosMedicosDto(listOf(pacienteRemoto()), listOf(cita))
+            api.respuesta = datosMedicosPrueba(listOf(pacienteRemoto()), listOf(cita))
             repo.guardar(FormularioCita(pacienteId = "pac-1", fecha = manana, hora = "10:00", motivo = "Control"), RolUsuario.MEDICO)
             assertTrue(api.ultimaPeticion is GuardarCitaPeticion)
             assertEquals("c1", repo.observarProxima("pac-1").first()?.id)
@@ -58,15 +58,15 @@ class CitaRepositoryTest {
     @Test fun refrescoEsAtomicoYConservaLaCopiaAnteriorSiElServidorFalla() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         try {
-            val api = ApiMedicaPrueba().apply { respuesta = DatosMedicosDto(listOf(pacienteRemoto()), emptyList()) }
+            val api = ApiMedicaPrueba().apply { respuesta = datosMedicosPrueba(listOf(pacienteRemoto()), emptyList()) }
             val almacen = AlmacenMedico(db, { api }, { "token" })
             almacen.actualizar()
             // Respuesta inconsistente: la FK debe revertir toda la sustitución de caché.
-            api.respuesta = DatosMedicosDto(emptyList(), listOf(CitaDto("c1", "ausente", "2030-01-01", "10:00", "Demo", EstadoCita.PENDIENTE)))
+            api.respuesta = datosMedicosPrueba(emptyList(), listOf(CitaDto("c1", "ausente", "2030-01-01", "10:00", "Demo", EstadoCita.PENDIENTE)))
             try { almacen.actualizar(); fail("Debe rechazar la FK") } catch (_: IllegalStateException) {}
             assertEquals("pac-1", db.pacienteDao().observarTodos().first().single().id)
             assertTrue(db.citaDao().observarFiltradas(null, null).first().isEmpty())
-            api.respuesta = DatosMedicosDto(emptyList(), emptyList())
+            api.respuesta = datosMedicosPrueba(emptyList(), emptyList())
             almacen.actualizar()
             assertTrue(db.pacienteDao().observarTodos().first().isEmpty())
         } finally { db.close() }
@@ -78,9 +78,9 @@ class CitaRepositoryTest {
             val manana = LocalDate.now().plusDays(1).toString()
             val cita = CitaDto("c1", "pac-1", manana, "10:00", "Control", EstadoCita.PENDIENTE)
             val api = ApiMedicaPrueba().apply {
-                respuesta = DatosMedicosDto(listOf(pacienteRemoto()), listOf(cita))
+                respuesta = datosMedicosPrueba(listOf(pacienteRemoto()), listOf(cita))
                 alResponderCita = { peticion ->
-                    DatosMedicosDto(
+                    datosMedicosPrueba(
                         listOf(pacienteRemoto()),
                         listOf(cita.copy(estado = peticion.p_estado, motivoRechazo = peticion.p_motivo_rechazo))
                     )

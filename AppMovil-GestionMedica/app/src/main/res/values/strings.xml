@@ -1,5 +1,8 @@
 <resources>
     <string name="app_name">AppMedica</string>
+    <string name="aviso_demo">Demostración académica. Usa datos ficticios para pacientes, citas y tratamientos.</string>
+    <string name="aviso_salud">AppMedica no es un dispositivo médico y no diagnostica, trata, cura ni previene enfermedades. Consulta a un profesional de salud para obtener orientación, diagnóstico o tratamiento.</string>
+    <string name="aviso_recordatorios">Los recordatorios pueden retrasarse según los permisos y el ahorro de batería del teléfono. No dependas de ellos para una atención urgente.</string>
     <string name="login_titulo">Gestión Médica</string>
     <string name="login_subtitulo">Inicia sesión para continuar</string>
     <string name="login_lema">Tu salud, mejor organizada</string>

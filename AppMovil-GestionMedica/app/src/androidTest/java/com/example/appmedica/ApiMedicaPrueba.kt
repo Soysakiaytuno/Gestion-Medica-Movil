@@ -2,8 +2,12 @@ package com.example.appmedica
 
 import com.example.appmedica.data.remote.*
 
+fun datosMedicosPrueba(pacientes: List<PacienteDto>, citas: List<CitaDto>,
+    diagnosticos: List<DiagnosticoDto> = emptyList()) = DatosMedicosDto(pacientes, citas, diagnosticos,
+        tiposMedicamento = emptyList(), medicamentos = emptyList(), recetas = emptyList())
+
 class ApiMedicaPrueba : SupabaseApi {
-    var respuesta = DatosMedicosDto(emptyList(), emptyList())
+    var respuesta = datosMedicosPrueba(emptyList(), emptyList())
     var fallo: Exception? = null
     var ultimaPeticion: Any? = null
     var ultimoToken = ""

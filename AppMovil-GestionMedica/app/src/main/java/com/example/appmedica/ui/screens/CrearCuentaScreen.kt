@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.appmedica.R
+import com.example.appmedica.ui.components.PrivacidadAntesDeIngresar
 import com.example.appmedica.ui.theme.LoginBordeCampo
 import com.example.appmedica.ui.theme.LoginBotonDeshabilitado
 import com.example.appmedica.ui.theme.LoginCampoFondo
@@ -80,7 +81,6 @@ import com.example.appmedica.ui.theme.LoginTextoSecundario
 import com.example.appmedica.viewmodel.CrearCuentaEstado
 import com.example.appmedica.viewmodel.CrearCuentaFormulario
 
-// Pantalla para que un paciente cree su propia cuenta con el correo de su ficha
 @Composable
 fun CrearCuentaScreen(
     estado: CrearCuentaEstado,
@@ -120,6 +120,7 @@ fun CrearCuentaScreen(
                         onCrearCuenta = onCrearCuenta,
                         onVolver = onVolver
                     )
+                    PrivacidadAntesDeIngresar()
                 }
             }
         }

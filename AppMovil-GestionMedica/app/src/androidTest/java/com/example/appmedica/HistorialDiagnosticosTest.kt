@@ -34,11 +34,11 @@ class HistorialDiagnosticosTest {
             val api = ApiMedicaPrueba()
             val ficha = pacienteRemoto()
             var diagnosticos = emptyList<DiagnosticoDto>()
-            api.respuesta = DatosMedicosDto(listOf(ficha), emptyList())
+            api.respuesta = datosMedicosPrueba(listOf(ficha), emptyList())
             api.alGuardarDiagnostico = { peticion ->
                 diagnosticos = diagnosticos + DiagnosticoDto(peticion.p_id, peticion.p_paciente_id,
                     peticion.p_fecha, peticion.p_titulo, peticion.p_descripcion, 1, "2026-12-07T00:00:00Z")
-                DatosMedicosDto(listOf(ficha), emptyList(), diagnosticos)
+                datosMedicosPrueba(listOf(ficha), emptyList(), diagnosticos)
             }
             api.alEditarDiagnostico = { peticion ->
                 diagnosticos = diagnosticos.map {
@@ -48,7 +48,7 @@ class HistorialDiagnosticosTest {
                             descripcion = peticion.p_descripcion, version = it.version + 1)
                     } else it
                 }
-                DatosMedicosDto(listOf(ficha), emptyList(), diagnosticos)
+                datosMedicosPrueba(listOf(ficha), emptyList(), diagnosticos)
             }
             val almacen = AlmacenMedico(db, { api }, { "token" })
             runBlocking { almacen.actualizar() }

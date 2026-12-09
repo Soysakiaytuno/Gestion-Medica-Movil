@@ -26,7 +26,7 @@ class PacienteRepositoryTest {
     @Test fun erroresRemotosNoExponenDetallesTecnicosYConservanLaCopiaLocal() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         try {
-            val api = ApiMedicaPrueba().apply { respuesta = DatosMedicosDto(listOf(pacienteRemoto()), emptyList()) }
+            val api = ApiMedicaPrueba().apply { respuesta = datosMedicosPrueba(listOf(pacienteRemoto()), emptyList()) }
             val almacen = AlmacenMedico(db, { api }, { "token" })
             almacen.actualizar()
             val fallos = listOf(
@@ -48,6 +48,17 @@ class PacienteRepositoryTest {
                 }
                 assertEquals("pac-1", db.pacienteDao().observarTodos().first().single().id)
             }
+            api.fallo = null
+            api.respuesta = api.respuesta.copy(recetas = null)
+            try {
+                almacen.actualizar()
+                fail("Debe conservar la copia local ante una respuesta sin tratamientos")
+            } catch (error: ErrorOperacion) {
+                assertTrue(error.message.orEmpty().contains("No se pudieron cargar los tratamientos"))
+                assertFalse(error.message.orEmpty().contains("Supabase"))
+                assertNotNull(error.cause)
+            }
+            assertEquals("pac-1", db.pacienteDao().observarTodos().first().single().id)
         } finally { db.close() }
     }
 
@@ -64,7 +75,7 @@ class PacienteRepositoryTest {
             try { repo.registrar(paciente); fail("Debe fallar sin conexión") } catch (_: IllegalStateException) {}
             assertTrue(repo.pacientes.first().isEmpty())
             api.fallo = null
-            api.respuesta = DatosMedicosDto(listOf(pacienteRemoto()), emptyList())
+            api.respuesta = datosMedicosPrueba(listOf(pacienteRemoto()), emptyList())
             assertEquals(ResultadoRegistroPaciente.GUARDADO, repo.registrar(paciente))
             assertEquals("Paciente", repo.pacientes.first().single().nombre)
             assertEquals("Bearer prueba", api.ultimoToken)
@@ -83,7 +94,7 @@ class PacienteRepositoryTest {
         val otra = AppDatabase.paraSesion(context, "$clave-otra")
         val otroArchivo = checkNotNull(otra.openHelper.writableDatabase.path)
         try {
-            val api = ApiMedicaPrueba().apply { respuesta = DatosMedicosDto(listOf(pacienteRemoto()), emptyList()) }
+            val api = ApiMedicaPrueba().apply { respuesta = datosMedicosPrueba(listOf(pacienteRemoto()), emptyList()) }
             AlmacenMedico(db, { api }, { "token" }).actualizar()
             db.close()
             db = AppDatabase.paraSesion(context, clave)
