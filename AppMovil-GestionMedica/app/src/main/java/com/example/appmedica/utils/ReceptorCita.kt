@@ -8,6 +8,7 @@ class ReceptorCita : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val citaId = intent.getStringExtra("EXTRA_CITA_ID") ?: return
+        if (EstadoNotificaciones.leerPerfil(context) == null || citaId !in EstadoNotificaciones.programadas(context)) return
         // Las alarmas antiguas de 5 h no traen tipo: se ignoran
         val tipo = intent.getStringExtra("EXTRA_TIPO") ?: return
         val motivo = intent.getStringExtra("EXTRA_MOTIVO") ?: "Consulta médica"

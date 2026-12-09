@@ -67,6 +67,7 @@ object Notificaciones {
         titulo: String, texto: String, detalle: String,
         tituloPublico: String, textoPublico: String
     ) {
+        if (EstadoNotificaciones.leerPerfil(context) == null) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         crearCanales(manager)
 

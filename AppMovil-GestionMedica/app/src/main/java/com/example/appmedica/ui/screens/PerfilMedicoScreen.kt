@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.appmedica.R
 import com.example.appmedica.model.PerfilUsuario
+import com.example.appmedica.ui.components.SoportePrivacidad
 import com.example.appmedica.ui.components.BotonVolver
 import com.example.appmedica.ui.theme.*
 
@@ -65,6 +66,7 @@ internal fun ContenedorPerfil(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             contenido()
+            SoportePrivacidad()
             OutlinedButton(
                 onClick = cerrarSesion,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),

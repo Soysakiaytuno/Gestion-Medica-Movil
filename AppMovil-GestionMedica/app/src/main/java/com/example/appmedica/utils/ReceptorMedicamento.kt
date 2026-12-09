@@ -19,6 +19,7 @@ import java.time.LocalDateTime
 class ReceptorMedicamento : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (EstadoNotificaciones.leerPerfil(context) == null) return
         val id = intent.getStringExtra(RecordatorioMedicamento.EXTRA_ID) ?: return
         // Si la receta se suspendió o se borró, el aviso ya no está guardado.
         val aviso = RecordatorioMedicamento.avisoPorId(context, id) ?: return

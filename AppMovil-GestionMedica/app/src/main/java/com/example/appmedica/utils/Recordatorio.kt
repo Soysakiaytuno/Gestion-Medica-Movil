@@ -26,6 +26,7 @@ object Recordatorio {
      * Si la cita ya pasó, no se avisa nada.
      */
     fun programarRecordatorios(context: Context, cita: Cita) {
+        if (EstadoNotificaciones.leerPerfil(context) == null) return
         try {
             val zona = ZoneId.systemDefault()
             val fecha = LocalDate.parse(cita.fecha)

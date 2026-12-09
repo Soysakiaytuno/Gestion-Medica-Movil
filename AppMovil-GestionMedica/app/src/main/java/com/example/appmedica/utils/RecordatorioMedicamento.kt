@@ -78,6 +78,7 @@ object RecordatorioMedicamento {
 
     /** Deja programado exactamente este conjunto de avisos y cancela lo demás. */
     fun sincronizar(context: Context, avisos: List<Aviso>) {
+        if (EstadoNotificaciones.leerPerfil(context) == null) return
         val anteriores = leer(context).map { it.id }.toSet()
         val vigentes = avisos.associateBy { it.id }
         (anteriores - vigentes.keys).forEach { cancelar(context, it) }
@@ -93,13 +94,14 @@ object RecordatorioMedicamento {
     /** Al cerrar sesion no deben quedar alarmas de la cuenta anterior. */
     fun cancelarTodos(context: Context) {
         leer(context).forEach { cancelar(context, it.id) }
-        prefs(context).edit().remove(CLAVE).apply()
+        check(prefs(context).edit().clear().commit()) { "No se pudieron limpiar los recordatorios de medicamentos" }
     }
 
     fun avisoPorId(context: Context, id: String): Aviso? = leer(context).firstOrNull { it.id == id }
 
     /** Programa la próxima toma. Si ya no quedan, cancela lo que hubiera. */
     fun programar(context: Context, aviso: Aviso, ahora: LocalDateTime = LocalDateTime.now()) {
+        if (EstadoNotificaciones.leerPerfil(context) == null) return
         val momento = proximaToma(aviso, ahora)
         if (momento == null) {
             cancelar(context, aviso.id)

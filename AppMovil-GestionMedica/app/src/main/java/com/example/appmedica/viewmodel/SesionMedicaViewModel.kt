@@ -13,6 +13,8 @@ import com.example.appmedica.repository.HistorialRepository
 import com.example.appmedica.repository.DiagnosticoRepository
 import com.example.appmedica.repository.PacienteRepository
 import com.example.appmedica.repository.RecetaRepository
+import com.example.appmedica.utils.LimpiezaSesionLocal
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +25,7 @@ data class EstadoSincronizacion(val cargando: Boolean = false, val error: String
 
 class SesionMedicaViewModel(context: Context, perfil: PerfilUsuario) : ViewModel() {
     private val database = AppDatabase.paraSesion(context, "${perfil.uid}|${perfil.rol}|${perfil.pacienteId}")
+    private val limpieza = LimpiezaSesionLocal(context, database)
     private val api by lazy { SupabaseClient.crear() }
     private val almacen = AlmacenMedico(database, { api }, { SupabaseClient.token(perfil.uid) })
     val pacientes = PacienteRepository(almacen)
@@ -33,9 +36,10 @@ class SesionMedicaViewModel(context: Context, perfil: PerfilUsuario) : ViewModel
     private val mutableEstado = MutableStateFlow(EstadoSincronizacion())
     val estado = mutableEstado.asStateFlow()
     private var solicitud: Job? = null
+    private var saliendo = false
 
     fun actualizar() {
-        if (solicitud?.isActive == true) return
+        if (saliendo || solicitud?.isActive == true) return
         solicitud = viewModelScope.launch {
             mutableEstado.value = EstadoSincronizacion(cargando = true)
             try {
@@ -49,6 +53,12 @@ class SesionMedicaViewModel(context: Context, perfil: PerfilUsuario) : ViewModel
                     "$mensaje Se muestran los últimos datos guardados en este teléfono.")
             }
         }
+    }
+
+    suspend fun limpiarSesion() {
+        saliendo = true
+        solicitud?.cancelAndJoin()
+        limpieza.ejecutar()
     }
 
     override fun onCleared() { database.close() }
