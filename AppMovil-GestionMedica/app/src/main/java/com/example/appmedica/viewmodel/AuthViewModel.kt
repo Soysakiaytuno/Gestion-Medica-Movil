@@ -122,6 +122,17 @@ class AuthViewModel(
         }
     }
 
+    suspend fun sesionSigueDisponible(): Boolean {
+        val actual = estado.value as? EstadoAutenticacion.Autenticado ?: return false
+        return try {
+            repository.sesionSigueDisponible(actual.sesion.perfil.uid)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            true
+        }
+    }
+
     fun cerrarSesion() {
         repository.cerrarSesion()
         _estado.value = EstadoAutenticacion.SinSesion

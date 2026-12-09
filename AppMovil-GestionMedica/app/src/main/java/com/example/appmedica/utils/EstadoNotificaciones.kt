@@ -64,9 +64,13 @@ object EstadoNotificaciones {
         return PerfilGuardado(uid, rol, p.getString(PERFIL_PACIENTE, null))
     }
 
+    fun borrarTodo(context: Context) {
+        check(prefs(context).edit().clear().commit()) { "No se pudo limpiar el estado de notificaciones" }
+    }
+
     fun borrarPerfil(context: Context) {
-        prefs(context).edit()
+        check(prefs(context).edit()
             .remove(PERFIL_UID).remove(PERFIL_ROL).remove(PERFIL_PACIENTE)
-            .apply()
+            .commit()) { "No se pudo limpiar el perfil local" }
     }
 }

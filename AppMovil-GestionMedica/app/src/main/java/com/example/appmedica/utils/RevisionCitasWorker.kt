@@ -16,6 +16,12 @@ import com.example.appmedica.data.remote.SupabaseClient
 import com.example.appmedica.model.Cita
 import com.example.appmedica.model.EstadoCita
 import com.example.appmedica.model.RolUsuario
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.example.appmedica.repository.comprobarCuentaActual
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -28,7 +34,14 @@ class RevisionCitasWorker(context: Context, params: WorkerParameters) : Coroutin
         val contexto = applicationContext
         val perfil = EstadoNotificaciones.leerPerfil(contexto) ?: return Result.success()
         try {
+            val auth = FirebaseAuth.getInstance()
+            val disponible = comprobarCuentaActual(perfil.uid, { auth.currentUser?.uid }, { auth.currentUser?.reload()?.await() })
+            if (!disponible) {
+                withContext(NonCancellable) { LimpiezaSesionLocal.limpiarGuardada(contexto, perfil) }
+                return Result.success()
+            }
             val datos = SupabaseClient.crear().datos(SupabaseClient.token(perfil.uid))
+            if (isStopped || EstadoNotificaciones.leerPerfil(contexto) != perfil) return Result.success()
             if (perfil.rol == RolUsuario.PACIENTE) {
                 revisarPaciente(contexto, perfil, datos)
             } else {
@@ -36,6 +49,8 @@ class RevisionCitasWorker(context: Context, params: WorkerParameters) : Coroutin
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (_: FirebaseAuthInvalidUserException) {
+            withContext(NonCancellable) { LimpiezaSesionLocal.limpiarGuardada(contexto, perfil) }
         } catch (e: Exception) {
             // Sin conexión o sesión no disponible: se vuelve a intentar en la siguiente revisión
         }
@@ -111,6 +126,12 @@ object RevisionCitas {
             ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<RevisionCitasWorker>().setConstraints(restricciones).build()
         )
+    }
+
+    fun desactivarYEsperar(context: Context) {
+        val manager = WorkManager.getInstance(context.applicationContext)
+        manager.cancelUniqueWork(PERIODICA).result.get()
+        manager.cancelUniqueWork(INMEDIATA).result.get()
     }
 
     fun desactivar(context: Context) {

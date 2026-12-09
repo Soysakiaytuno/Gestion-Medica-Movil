@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import com.example.appmedica.ui.components.EnlacesSoporte
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -72,5 +75,23 @@ class PerfilScreenTest {
         }
         compose.onNodeWithText("Especialidad").assertDoesNotExist()
         compose.onNodeWithText("Cerrar sesión").assertHasClickAction()
+    }
+    @Test fun medicoAbrePrivacidadYEliminacionEnElNavegador() = comprobarEnlaces(RolUsuario.MEDICO)
+    @Test fun pacienteAbrePrivacidadYEliminacionEnElNavegador() = comprobarEnlaces(RolUsuario.PACIENTE)
+
+    private fun comprobarEnlaces(rol: RolUsuario) {
+        val abiertos = mutableListOf<String>()
+        val navegador = object : UriHandler { override fun openUri(uri: String) { abiertos += uri } }
+        compose.setContent {
+            CompositionLocalProvider(LocalUriHandler provides navegador) {
+                MaterialTheme { PerfilScreen(medico.copy(rol = rol), null, {}, {}) }
+            }
+        }
+        compose.onNodeWithText("Soporte y privacidad").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Política de privacidad").performScrollTo().performClick()
+        compose.onNodeWithText("Solicitar eliminación de cuenta").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(EnlacesSoporte.PRIVACIDAD, EnlacesSoporte.ELIMINAR_CUENTA), abiertos)
+        }
     }
 }

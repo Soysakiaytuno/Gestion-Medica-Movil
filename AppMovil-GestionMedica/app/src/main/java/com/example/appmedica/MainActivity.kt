@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +27,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -50,6 +54,8 @@ import com.example.appmedica.utils.RevisionCitas
 import com.example.appmedica.viewmodel.AuthViewModel
 import com.example.appmedica.viewmodel.EstadoAutenticacion
 import com.example.appmedica.viewmodel.SesionMedicaViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,9 +65,6 @@ import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
 
-    private val pedirPermisoNotificaciones =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
-
     /** Ítem de receta que pidió la notificación. Null cuando se abre normal. */
     private val tratamientoPedido = MutableStateFlow<String?>(null)
 
@@ -70,16 +73,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         tratamientoPedido.value = intent?.getStringExtra(RecordatorioMedicamento.EXTRA_ITEM_RECETA)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            pedirPermisoNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-
         setContent {
             MaterialTheme {
-
+                val pedirPermisoNotificaciones = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+                LaunchedEffect(Unit) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED
+                    ) pedirPermisoNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
                 val authViewModel: AuthViewModel = viewModel {
                     AuthViewModel()
                 }
@@ -93,7 +95,7 @@ class MainActivity : ComponentActivity() {
 
                         key(estado.sesion.perfil) {
                             SesionMedica(estado.sesion.perfil, authViewModel::cerrarSesion,
-                                tratamientoPedido, ::tratamientoAtendido)
+                                tratamientoPedido, ::tratamientoAtendido, authViewModel::sesionSigueDisponible)
                         }
                     }
 
@@ -124,7 +126,8 @@ private fun SesionMedica(
     perfil: PerfilUsuario,
     cerrarSesion: () -> Unit,
     tratamientoPedido: StateFlow<String?>,
-    onTratamientoAtendido: () -> Unit
+    onTratamientoAtendido: () -> Unit,
+    sesionSigueDisponible: suspend () -> Boolean
 ) {
     val context = LocalContext.current
     val owner = remember {
@@ -142,10 +145,36 @@ private fun SesionMedica(
             SesionMedicaViewModel(context.applicationContext, perfil)
         }
         val sync by sesion.estado.collectAsStateWithLifecycle()
+        val scope = rememberCoroutineScope()
+        var saliendo by remember { mutableStateOf(false) }
+        var errorSalida by remember { mutableStateOf("") }
+        val cerrarSesionLimpio: () -> Unit = {
+            if (!saliendo) {
+                saliendo = true
+                errorSalida = ""
+                scope.launch {
+                    try {
+                        sesion.limpiarSesion()
+                        onTratamientoAtendido()
+                        cerrarSesion()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        errorSalida = "No se pudo completar la salida. Intenta cerrar sesión nuevamente."
+                        saliendo = false
+                    }
+                }
+            }
+        }
         val cicloDeVida = LocalLifecycleOwner.current.lifecycle
-        LaunchedEffect(sesion, cicloDeVida) {
+        LaunchedEffect(sesion, cicloDeVida, saliendo) {
+            if (saliendo) return@LaunchedEffect
             cicloDeVida.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (isActive) {
+                    if (!sesionSigueDisponible()) {
+                        cerrarSesionLimpio()
+                        break
+                    }
                     sesion.actualizar()
                     delay(30_000)
                 }
@@ -153,13 +182,15 @@ private fun SesionMedica(
         }
 
         // Guarda el perfil y activa la revisión periódica de avisos (cada ~15 min)
-        LaunchedEffect(perfil) {
+        LaunchedEffect(perfil, saliendo) {
+            if (saliendo) return@LaunchedEffect
             EstadoNotificaciones.guardarPerfil(context, perfil.uid, perfil.rol, perfil.pacienteId)
             RevisionCitas.activar(context)
         }
 
         // Programa/cancela los recordatorios de las citas aceptadas del paciente
-        LaunchedEffect(sesion) {
+        LaunchedEffect(sesion, saliendo) {
+            if (saliendo) return@LaunchedEffect
             val pacienteId = perfil.pacienteId?.takeIf { it.isNotBlank() }
             if (perfil.rol != RolUsuario.PACIENTE || pacienteId == null) return@LaunchedEffect
             var anteriores = emptySet<String>()
@@ -176,7 +207,8 @@ private fun SesionMedica(
 
         // Los recordatorios de medicamentos se rehacen cada vez que cambian las
         // recetas: al recetar, al editar, al suspender y al sincronizar.
-        LaunchedEffect(sesion) {
+        LaunchedEffect(sesion, saliendo) {
+            if (saliendo) return@LaunchedEffect
             val pacienteId = perfil.pacienteId?.takeIf { it.isNotBlank() }
             if (perfil.rol != RolUsuario.PACIENTE || pacienteId == null) return@LaunchedEffect
             combine(
@@ -188,16 +220,10 @@ private fun SesionMedica(
             }.collect { avisos -> RecordatorioMedicamento.sincronizar(context, avisos) }
         }
 
-        // Al cerrar sesión: se detiene la revisión y se cancelan las alarmas de esta cuenta
-        val cerrarSesionLimpio = {
-            RevisionCitas.desactivar(context)
-            Recordatorio.cancelarTodos(context)
-            RecordatorioMedicamento.cancelarTodos(context)
-            EstadoNotificaciones.borrarPerfil(context)
-            cerrarSesion()
-        }
-
         Column(Modifier.fillMaxSize().padding(WindowInsets.statusBars.asPaddingValues())) {
+            if (saliendo) Text("Cerrando sesión…", modifier = Modifier.padding(16.dp))
+            if (errorSalida.isNotBlank()) Text(errorSalida, modifier = Modifier.padding(16.dp),
+                color = MaterialTheme.colorScheme.error)
             if (sync.error.isNotBlank()) {
                 Text(sync.error, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)

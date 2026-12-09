@@ -181,7 +181,10 @@ class AuthRepository(
         )
     }
 
-    // 6. Cerrar la sesión del usuario en Firebase
+    suspend fun sesionSigueDisponible(uid: String): Boolean = comprobarCuentaActual(
+        uid, { auth.currentUser?.uid }, { auth.currentUser?.reload()?.await() }
+    )
+
     fun cerrarSesion() {
         auth.signOut()
     }

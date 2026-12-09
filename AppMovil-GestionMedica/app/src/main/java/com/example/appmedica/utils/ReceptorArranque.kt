@@ -13,6 +13,7 @@ class ReceptorArranque : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val accion = intent.action
         if (accion != Intent.ACTION_BOOT_COMPLETED && accion != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        if (EstadoNotificaciones.leerPerfil(context) == null) return
         RecordatorioMedicamento.reprogramarTodos(context)
     }
 }
