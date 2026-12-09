@@ -44,8 +44,9 @@ class AlmacenMedico(
             val diagnosticos = requireNotNull(datos.diagnosticos) { "Falta la colección de diagnósticos" }
                 .map { it.toEntity() }
             if (datos.tiposMedicamento == null || datos.medicamentos == null || datos.recetas == null) {
-                throw ErrorOperacion("El servidor todavía no entrega el catálogo de medicamentos " +
-                    "ni las recetas. Falta aplicar la migración de recetas en Supabase.")
+                throw ErrorOperacion("No se pudieron cargar los tratamientos. Inténtalo más tarde; " +
+                    "si el problema continúa, contacta a soporte.",
+                    IllegalStateException("La respuesta no incluye el catálogo de medicamentos y las recetas"))
             }
             val tipos = datos.tiposMedicamento.map { it.toEntity() }
             val medicamentos = datos.medicamentos.map { it.toEntity() }
@@ -53,7 +54,6 @@ class AlmacenMedico(
             val items = recetas.flatMap { it.items.orEmpty() }
             val horas = items.flatMap { item -> item.horas.orEmpty().map { it.toEntity(item.id) } }
             database.withTransaction {
-                // Se vacía de hijo a padre por las claves foráneas, y se llena al revés.
                 database.recetaDao().vaciarHoras()
                 database.recetaDao().vaciarItems()
                 database.recetaDao().vaciarRecetas()

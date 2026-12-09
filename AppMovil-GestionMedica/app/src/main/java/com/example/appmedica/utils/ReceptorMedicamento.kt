@@ -12,16 +12,11 @@ import com.example.appmedica.MainActivity
 import com.example.appmedica.R
 import java.time.LocalDateTime
 
-/**
- * Avisa de una toma y deja programada la del día siguiente. Esa segunda parte
- * es la que convierte una alarma suelta en un tratamiento diario.
- */
 class ReceptorMedicamento : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (EstadoNotificaciones.leerPerfil(context) == null) return
         val id = intent.getStringExtra(RecordatorioMedicamento.EXTRA_ID) ?: return
-        // Si la receta se suspendió o se borró, el aviso ya no está guardado.
         val aviso = RecordatorioMedicamento.avisoPorId(context, id) ?: return
 
         val gestor = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -33,7 +28,6 @@ class ReceptorMedicamento : BroadcastReceiver() {
             ).apply { description = "Avisos para tomar los medicamentos recetados" })
         }
 
-        // Lleva al detalle de este medicamento, no solo a abrir la app.
         val verDetalle = PendingIntent.getActivity(
             context, id.hashCode(),
             Intent(context, MainActivity::class.java).apply {
@@ -43,18 +37,26 @@ class ReceptorMedicamento : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val versionPublica = NotificationCompat.Builder(context, RecordatorioMedicamento.CANAL)
+            .setSmallIcon(R.drawable.ic_recetar)
+            .setContentTitle("AppMedica")
+            .setContentText("Tienes un recordatorio. Abre la app para ver el detalle.")
+            .build()
+
         gestor.notify(id.hashCode(), NotificationCompat.Builder(context, RecordatorioMedicamento.CANAL)
             .setSmallIcon(R.drawable.ic_recetar)
             .setContentTitle(aviso.titulo)
             .setContentText(aviso.texto)
             .setStyle(NotificationCompat.BigTextStyle().bigText(aviso.texto))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(versionPublica)
             .setContentIntent(verDetalle)
             .addAction(R.drawable.ic_recetar, "Ver detalle", verDetalle)
             .setAutoCancel(true)
             .build())
 
-        // La de mañana, salvo que el tratamiento termine hoy.
         RecordatorioMedicamento.programar(context, aviso, LocalDateTime.now().plusMinutes(1))
     }
 }

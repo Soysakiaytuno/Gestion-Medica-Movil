@@ -15,11 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.appmedica.ui.theme.*
+import com.example.appmedica.R
 
 object EnlacesSoporte {
     const val PRIVACIDAD = "https://sites.google.com/view/appmedica-soporte/pol%C3%ADtica-de-privacidad"
@@ -49,6 +51,28 @@ fun SoportePrivacidad() {
             EnlaceSoporte("Solicitar eliminación de cuenta", "Envía una solicitud al equipo.", Icons.Outlined.Delete) {
                 abrir(EnlacesSoporte.ELIMINAR_CUENTA)
             }
+        }
+        if (error) Text("No se pudo abrir el enlace. Comprueba que tengas un navegador instalado.",
+            color = TextoError, style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.aviso_demo), color = AzulOscuro, style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.aviso_salud), color = AzulOscuro, style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.aviso_recordatorios), color = AzulOscuro, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+fun PrivacidadAntesDeIngresar() {
+    val navegador = LocalUriHandler.current
+    var error by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.aviso_demo), color = AzulOscuro, style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = {
+            error = false
+            try { navegador.openUri(EnlacesSoporte.PRIVACIDAD) }
+            catch (_: ActivityNotFoundException) { error = true }
+            catch (_: IllegalArgumentException) { error = true }
+        }, colors = ButtonDefaults.textButtonColors(contentColor = AzulOscuro)) {
+            Text("Política de privacidad")
         }
         if (error) Text("No se pudo abrir el enlace. Comprueba que tengas un navegador instalado.",
             color = TextoError, style = MaterialTheme.typography.bodySmall)

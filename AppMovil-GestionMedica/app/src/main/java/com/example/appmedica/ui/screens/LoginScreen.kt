@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.appmedica.R
+import com.example.appmedica.ui.components.PrivacidadAntesDeIngresar
 import com.example.appmedica.ui.theme.LoginBordeCampo
 import com.example.appmedica.ui.theme.LoginBotonDeshabilitado
 import com.example.appmedica.ui.theme.LoginCampoFondo
@@ -348,7 +349,6 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Los pacientes registrados por el médico pueden crear su propia cuenta
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = stringResource(R.string.login_sin_cuenta),
@@ -366,6 +366,7 @@ fun LoginScreen(
                         color = LoginPrimario
                     )
                 }
+                PrivacidadAntesDeIngresar()
             }
         }
     }

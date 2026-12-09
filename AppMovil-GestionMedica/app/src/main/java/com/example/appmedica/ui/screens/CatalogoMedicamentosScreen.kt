@@ -40,7 +40,7 @@ fun CatalogoMedicamentosScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Catálogo openFDA") },
+                title = { Text("Consulta de medicamentos") },
                 navigationIcon = { BotonVolver(onClick = volver, modifier = Modifier.padding(start = 8.dp)) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = AzulPrincipal,
@@ -57,10 +57,11 @@ fun CatalogoMedicamentosScreen(
         ) {
             item {
                 Text(
-                    "Directorio público de medicamentos de EE. UU. · Datos remotos de openFDA.",
+                    "Fuente: openFDA, directorio público de medicamentos de Estados Unidos.",
                     color = AzulPrincipal
                 )
-                Text("Las citas y los pacientes se guardan localmente en Room.", color = AzulPrincipal)
+                Text("Información de consulta. No sustituye la indicación de un profesional de salud.",
+                    color = AzulOscuro, style = MaterialTheme.typography.bodySmall)
             }
             when (estado) {
                 CatalogoMedicamentosEstado.Loading -> item {
@@ -78,7 +79,7 @@ fun CatalogoMedicamentosScreen(
                 }
                 is CatalogoMedicamentosEstado.Success -> {
                     if (estado.medicamentos.isEmpty()) {
-                        item { Text("openFDA no devolvió medicamentos para mostrar.", color = AzulPrincipal) }
+                        item { Text("No hay medicamentos disponibles para mostrar.", color = AzulPrincipal) }
                     }
                     items(estado.medicamentos) { medicamento ->
                         Card(

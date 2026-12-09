@@ -60,7 +60,7 @@ class CitaRepository(
         // El pacienteId real se obtiene del perfil del servidor, nunca del cuerpo de la petición.
         almacen.ejecutar { responderCita(it, ResponderCitaPeticion(id, estado, motivoRechazo)) }
         if (estado == EstadoCita.ACEPTADA && dao.observarPorId(id).first()?.estado == EstadoCita.RECHAZADA) {
-            throw ErrorOperacion("La cita venció y el servidor la rechazó automáticamente.")
+            throw ErrorOperacion("La cita venció y se rechazó automáticamente.")
         }
     }
 

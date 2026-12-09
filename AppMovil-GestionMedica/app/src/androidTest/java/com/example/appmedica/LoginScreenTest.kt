@@ -8,6 +8,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -27,6 +29,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.appmedica.ui.screens.LoginScreen
+import com.example.appmedica.ui.components.EnlacesSoporte
 import com.example.appmedica.viewmodel.EstadoAutenticacion
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -37,6 +40,20 @@ import org.junit.runner.RunWith
 class LoginScreenTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @Test
+    fun privacidadEstaDisponibleAntesDeIniciarSesion() {
+        val abiertos = mutableListOf<String>()
+        compose.setContent {
+            CompositionLocalProvider(LocalUriHandler provides object : UriHandler {
+                override fun openUri(uri: String) { abiertos += uri }
+            }) {
+                MaterialTheme { LoginScreen(EstadoAutenticacion.SinSesion) { _, _ -> } }
+            }
+        }
+        compose.onNodeWithText("Política de privacidad").performScrollTo().assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(listOf(EnlacesSoporte.PRIVACIDAD), abiertos) }
+    }
 
     @Test
     fun tecladoAvanzaALaContrasenaYNoEnviaCamposIncompletos() {
