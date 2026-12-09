@@ -11,6 +11,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  */
 val MIGRACION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
+        // La reparación local anterior también usó v4, pero aún sin tablas de recetas.
+        // Este paso es idempotente y conserva el catálogo y las recetas si ya existen.
+        MIGRACION_3_4.migrate(db)
         val tieneColumna = db.query("PRAGMA table_info(citas)").use { cursor ->
             generateSequence { if (cursor.moveToNext()) cursor.getString(1) else null }
                 .any { it == "notificado" }
