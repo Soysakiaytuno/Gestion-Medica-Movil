@@ -46,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalDensity
@@ -374,17 +375,12 @@ fun LoginScreen(
 
 @Composable
 private fun EncabezadoLogin(compacto: Boolean) {
-    Box(
+    Image(
+        painter = painterResource(R.drawable.app_logo),
+        contentDescription = null,
         modifier = Modifier.size(if (compacto) 64.dp else 96.dp)
-            .background(LoginOndaSecundaria, RoundedCornerShape(if (compacto) 20.dp else 28.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        Image(
-            painter = painterResource(R.drawable.ic_login_medico),
-            contentDescription = null,
-            modifier = Modifier.size(if (compacto) 48.dp else 64.dp)
-        )
-    }
+            .clip(RoundedCornerShape(if (compacto) 20.dp else 28.dp))
+    )
     Spacer(Modifier.height(if (compacto) 12.dp else 20.dp))
     Text(
         text = stringResource(R.string.login_titulo),
