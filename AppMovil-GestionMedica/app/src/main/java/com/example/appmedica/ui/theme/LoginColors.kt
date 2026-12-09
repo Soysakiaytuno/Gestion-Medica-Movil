@@ -1,18 +1,15 @@
 package com.example.appmedica.ui.theme
 
-import androidx.compose.ui.graphics.Color
-
-// Colores exclusivos de LoginScreen; no alteran el tema de las demás pantallas.
-internal val LoginFondo = Color(0xFFF8FAFC)
-internal val LoginPetroleo = Color(0xFF107C91)
-internal val LoginTexto = Color(0xFF082333)
-internal val LoginTextoSecundario = Color(0xFF52606D)
-internal val LoginMenta = Color(0xFFE2F3EF)
-internal val LoginOndaAzul = Color(0xFFE4F3F7)
-internal val LoginOndaVerde = Color(0xFFCDECEA)
-internal val LoginCampoFondo = Color(0xFFFFFFFF)
-internal val LoginBordeCampo = Color(0xFFD0D9E0)
-internal val LoginIndicacion = Color(0xFF6B7882)
-internal val LoginBotonDeshabilitado = Color(0xFFD6E9ED)
-internal val LoginErrorFondo = Color(0xFFFFF1F0)
-internal val LoginErrorTexto = Color(0xFFA12B26)
+internal val LoginFondo = FondoBlanco
+internal val LoginPrimario = AzulPrincipal
+internal val LoginTexto = TextoOscuro
+internal val LoginTextoSecundario = AzulOscuro
+internal val LoginFondoAviso = AzulClaro
+internal val LoginOndaAzul = AzulClaro
+internal val LoginOndaSecundaria = AzulPildora
+internal val LoginCampoFondo = FondoBlanco
+internal val LoginBordeCampo = AzulPildora
+internal val LoginIndicacion = AzulOscuro.copy(alpha = 0.75f)
+internal val LoginBotonDeshabilitado = FondoBusquedaInicio
+internal val LoginErrorFondo = RojoEliminar.copy(alpha = 0.08f)
+internal val LoginErrorTexto = RojoEliminar
