@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -71,9 +72,9 @@ import com.example.appmedica.ui.theme.LoginErrorFondo
 import com.example.appmedica.ui.theme.LoginErrorTexto
 import com.example.appmedica.ui.theme.LoginFondo
 import com.example.appmedica.ui.theme.LoginIndicacion
-import com.example.appmedica.ui.theme.LoginMenta
-import com.example.appmedica.ui.theme.LoginOndaVerde
-import com.example.appmedica.ui.theme.LoginPetroleo
+import com.example.appmedica.ui.theme.LoginFondoAviso
+import com.example.appmedica.ui.theme.LoginOndaSecundaria
+import com.example.appmedica.ui.theme.LoginPrimario
 import com.example.appmedica.ui.theme.LoginTexto
 import com.example.appmedica.ui.theme.LoginTextoSecundario
 import com.example.appmedica.viewmodel.CrearCuentaEstado
@@ -159,19 +160,20 @@ private fun FormularioCuenta(
         focusedContainerColor = LoginCampoFondo,
         unfocusedContainerColor = LoginCampoFondo,
         disabledContainerColor = LoginCampoFondo,
-        focusedBorderColor = LoginPetroleo,
+        focusedBorderColor = LoginPrimario,
         unfocusedBorderColor = LoginBordeCampo,
         disabledBorderColor = LoginBordeCampo.copy(alpha = 0.65f),
-        focusedLeadingIconColor = LoginPetroleo,
+        focusedLeadingIconColor = LoginPrimario,
         unfocusedLeadingIconColor = LoginIndicacion,
         disabledLeadingIconColor = LoginIndicacion.copy(alpha = 0.6f),
-        focusedTrailingIconColor = LoginPetroleo,
+        focusedTrailingIconColor = LoginPrimario,
         unfocusedTrailingIconColor = LoginIndicacion,
         disabledTrailingIconColor = LoginIndicacion.copy(alpha = 0.6f),
         focusedPlaceholderColor = LoginIndicacion,
         unfocusedPlaceholderColor = LoginIndicacion,
         disabledPlaceholderColor = LoginIndicacion.copy(alpha = 0.6f),
-        cursorColor = LoginPetroleo
+        cursorColor = LoginPrimario,
+        selectionColors = TextSelectionColors(LoginPrimario, LoginPrimario.copy(alpha = 0.2f))
     )
 
     EncabezadoCuenta(
@@ -186,10 +188,10 @@ private fun FormularioCuenta(
     Text(
         text = stringResource(R.string.crear_cuenta_aviso),
         modifier = Modifier.fillMaxWidth()
-            .background(LoginMenta, RoundedCornerShape(12.dp))
+            .background(LoginFondoAviso, RoundedCornerShape(12.dp))
             .padding(16.dp),
         style = MaterialTheme.typography.bodyMedium,
-        color = LoginPetroleo
+        color = LoginPrimario
     )
 
     Spacer(modifier = Modifier.height(20.dp))
@@ -287,9 +289,9 @@ private fun FormularioCuenta(
             .semantics { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(20.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = LoginPetroleo,
+            containerColor = LoginPrimario,
             contentColor = LoginCampoFondo,
-            disabledContainerColor = if (registrando) LoginPetroleo
+            disabledContainerColor = if (registrando) LoginPrimario
                 else LoginBotonDeshabilitado,
             disabledContentColor = if (registrando) LoginCampoFondo
                 else LoginTextoSecundario
@@ -332,7 +334,7 @@ private fun FormularioCuenta(
                 .padding(vertical = 12.dp),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            color = LoginPetroleo
+            color = LoginPrimario
         )
     }
 }
@@ -356,7 +358,7 @@ private fun ConfirmacionCorreo(
         text = correo,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
-        color = LoginPetroleo,
+        color = LoginPrimario,
         textAlign = TextAlign.Center
     )
 
@@ -365,7 +367,7 @@ private fun ConfirmacionCorreo(
     Text(
         text = stringResource(R.string.crear_cuenta_enviado_pasos),
         modifier = Modifier.fillMaxWidth()
-            .background(LoginMenta, RoundedCornerShape(12.dp))
+            .background(LoginFondoAviso, RoundedCornerShape(12.dp))
             .padding(16.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.bodyMedium,
@@ -379,7 +381,7 @@ private fun ConfirmacionCorreo(
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         shape = RoundedCornerShape(20.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = LoginPetroleo,
+            containerColor = LoginPrimario,
             contentColor = LoginCampoFondo
         ),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
@@ -402,7 +404,7 @@ private fun EncabezadoCuenta(
 ) {
     Box(
         modifier = Modifier.size(if (compacto) 64.dp else 88.dp)
-            .background(LoginOndaVerde, RoundedCornerShape(if (compacto) 20.dp else 26.dp)),
+            .background(LoginOndaSecundaria, RoundedCornerShape(if (compacto) 20.dp else 26.dp)),
         contentAlignment = Alignment.Center
     ) {
         Image(

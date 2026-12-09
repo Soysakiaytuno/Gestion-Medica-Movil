@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -74,10 +75,10 @@ import com.example.appmedica.ui.theme.LoginErrorFondo
 import com.example.appmedica.ui.theme.LoginErrorTexto
 import com.example.appmedica.ui.theme.LoginFondo
 import com.example.appmedica.ui.theme.LoginIndicacion
-import com.example.appmedica.ui.theme.LoginMenta
+import com.example.appmedica.ui.theme.LoginFondoAviso
 import com.example.appmedica.ui.theme.LoginOndaAzul
-import com.example.appmedica.ui.theme.LoginOndaVerde
-import com.example.appmedica.ui.theme.LoginPetroleo
+import com.example.appmedica.ui.theme.LoginOndaSecundaria
+import com.example.appmedica.ui.theme.LoginPrimario
 import com.example.appmedica.ui.theme.LoginTexto
 import com.example.appmedica.ui.theme.LoginTextoSecundario
 import com.example.appmedica.viewmodel.EstadoAutenticacion
@@ -115,19 +116,20 @@ fun LoginScreen(
         focusedContainerColor = LoginCampoFondo,
         unfocusedContainerColor = LoginCampoFondo,
         disabledContainerColor = LoginCampoFondo,
-        focusedBorderColor = LoginPetroleo,
+        focusedBorderColor = LoginPrimario,
         unfocusedBorderColor = LoginBordeCampo,
         disabledBorderColor = LoginBordeCampo.copy(alpha = 0.65f),
-        focusedLeadingIconColor = LoginPetroleo,
+        focusedLeadingIconColor = LoginPrimario,
         unfocusedLeadingIconColor = LoginIndicacion,
         disabledLeadingIconColor = LoginIndicacion.copy(alpha = 0.6f),
-        focusedTrailingIconColor = LoginPetroleo,
+        focusedTrailingIconColor = LoginPrimario,
         unfocusedTrailingIconColor = LoginIndicacion,
         disabledTrailingIconColor = LoginIndicacion.copy(alpha = 0.6f),
         focusedPlaceholderColor = LoginIndicacion,
         unfocusedPlaceholderColor = LoginIndicacion,
         disabledPlaceholderColor = LoginIndicacion.copy(alpha = 0.6f),
-        cursorColor = LoginPetroleo
+        cursorColor = LoginPrimario,
+        selectionColors = TextSelectionColors(LoginPrimario, LoginPrimario.copy(alpha = 0.2f))
     )
 
     BoxWithConstraints(Modifier.fillMaxSize().background(LoginFondo)) {
@@ -270,7 +272,7 @@ fun LoginScreen(
                 if (estado is EstadoAutenticacion.CorreoSinVerificar) {
                     Column(
                         modifier = Modifier.fillMaxWidth()
-                            .background(LoginMenta, RoundedCornerShape(12.dp))
+                            .background(LoginFondoAviso, RoundedCornerShape(12.dp))
                             .padding(16.dp)
                             .semantics { liveRegion = LiveRegionMode.Polite }
                     ) {
@@ -285,7 +287,7 @@ fun LoginScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = estado.correo,
-                            color = LoginPetroleo,
+                            color = LoginPrimario,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -293,7 +295,7 @@ fun LoginScreen(
                             onClick = { onReenviarVerificacion(correo.trim(), contrasena) },
                             enabled = !estado.enviando && correo.isNotBlank() && contrasena.isNotBlank(),
                             modifier = Modifier.heightIn(min = 48.dp),
-                            colors = ButtonDefaults.textButtonColors(contentColor = LoginPetroleo)
+                            colors = ButtonDefaults.textButtonColors(contentColor = LoginPrimario)
                         ) {
                             Text(
                                 text = stringResource(
@@ -315,9 +317,9 @@ fun LoginScreen(
                         .semantics { liveRegion = LiveRegionMode.Polite },
                     shape = RoundedCornerShape(20.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = LoginPetroleo,
+                        containerColor = LoginPrimario,
                         contentColor = LoginCampoFondo,
-                        disabledContainerColor = if (cargando) LoginPetroleo
+                        disabledContainerColor = if (cargando) LoginPrimario
                             else LoginBotonDeshabilitado,
                         disabledContentColor = if (cargando) LoginCampoFondo
                             else LoginTextoSecundario
@@ -361,7 +363,7 @@ fun LoginScreen(
                             .padding(vertical = 12.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = LoginPetroleo
+                        color = LoginPrimario
                     )
                 }
             }
@@ -373,7 +375,7 @@ fun LoginScreen(
 private fun EncabezadoLogin(compacto: Boolean) {
     Box(
         modifier = Modifier.size(if (compacto) 64.dp else 96.dp)
-            .background(LoginOndaVerde, RoundedCornerShape(if (compacto) 20.dp else 28.dp)),
+            .background(LoginOndaSecundaria, RoundedCornerShape(if (compacto) 20.dp else 28.dp)),
         contentAlignment = Alignment.Center
     ) {
         Image(
@@ -402,10 +404,10 @@ private fun EncabezadoLogin(compacto: Boolean) {
     Spacer(Modifier.height(if (compacto) 16.dp else 24.dp))
     Text(
         text = stringResource(R.string.login_lema),
-        modifier = Modifier.background(LoginMenta, RoundedCornerShape(50))
+        modifier = Modifier.background(LoginFondoAviso, RoundedCornerShape(50))
             .padding(horizontal = 20.dp, vertical = 12.dp),
         style = MaterialTheme.typography.bodyMedium,
-        color = LoginPetroleo,
+        color = LoginPrimario,
         textAlign = TextAlign.Center
     )
 }
@@ -428,7 +430,7 @@ internal fun DecoracionLogin(modifier: Modifier = Modifier) {
             lineTo(ancho * 0.5f, 0f)
             quadraticTo(ancho * 0.22f, profundidad * 0.7f, 0f, profundidad * 0.6f)
             close()
-        }, LoginOndaVerde.copy(alpha = 0.8f))
+        }, LoginOndaSecundaria.copy(alpha = 0.8f))
         drawPath(Path().apply {
             moveTo(ancho, alto)
             lineTo(ancho * 0.1f, alto)
@@ -440,7 +442,7 @@ internal fun DecoracionLogin(modifier: Modifier = Modifier) {
             lineTo(ancho * 0.55f, alto)
             quadraticTo(ancho * 0.8f, alto - profundidad * 0.85f, ancho, alto - profundidad)
             close()
-        }, LoginOndaVerde.copy(alpha = 0.65f))
+        }, LoginOndaSecundaria.copy(alpha = 0.65f))
     }
 }
 
