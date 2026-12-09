@@ -1,10 +1,10 @@
 import java.util.Properties
+import java.util.Base64
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
-    // Habilita la configuración de Firebase en este módulo
     alias(libs.plugins.google.services)
 }
 
@@ -12,8 +12,19 @@ val configuracionLocal = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 fun configuracion(nombre: String): String = providers.gradleProperty(nombre).orNull
+    ?: providers.environmentVariable(nombre).orNull
     ?: configuracionLocal.getProperty(nombre, "")
 fun literalJava(valor: String) = "\"" + valor.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+val archivoFirma = configuracion("RELEASE_STORE_FILE").takeIf { it.isNotBlank() }?.let { rootProject.file(it) }
+val claveAlmacen = configuracion("RELEASE_STORE_PASSWORD")
+val aliasFirma = configuracion("RELEASE_KEY_ALIAS")
+val claveFirma = configuracion("RELEASE_KEY_PASSWORD")
+val firmaCompleta = archivoFirma != null && claveAlmacen.isNotBlank() &&
+    aliasFirma.isNotBlank() && claveFirma.isNotBlank()
+val urlServidor = configuracion("SUPABASE_URL").trim()
+val clavePublica = configuracion("SUPABASE_PUBLIC_KEY").trim()
+val produccionConfirmada = configuracion("BACKEND_PRODUCCION_CONFIRMADO") == "true"
 
 android {
     namespace = "com.example.appmedica"
@@ -33,8 +44,19 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (firmaCompleta) {
+            create("release") {
+                storeFile = archivoFirma
+                storePassword = claveAlmacen
+                keyAlias = aliasFirma
+                keyPassword = claveFirma
+            }
+        }
+    }
     buildTypes {
         release {
+            if (firmaCompleta) signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = false
             }
@@ -49,6 +71,45 @@ android {
         compose = true
         buildConfig = true
     }
+}
+
+val verificarPublicacion = tasks.register("verificarPublicacion") {
+    group = "verification"
+    description = "Comprueba los requisitos locales antes de generar el AAB de publicación."
+    val firmaDisponible = firmaCompleta && archivoFirma?.isFile == true
+    val servidorConfigurado = urlServidor.startsWith("https://") && clavePublica.isNotBlank()
+    val rolClave = runCatching {
+        val payload = clavePublica.split('.')[1]
+        String(Base64.getUrlDecoder().decode(payload), Charsets.UTF_8)
+    }.getOrDefault("")
+    val publica = !clavePublica.startsWith("sb_secret_") &&
+        !Regex("\"role\"\\s*:\\s*\"service_role\"").containsMatchIn(rolClave)
+    val servidorConfirmado = produccionConfirmada
+    doLast {
+        check(firmaDisponible) {
+            "Falta la firma de subida. Configura RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, " +
+                "RELEASE_KEY_ALIAS y RELEASE_KEY_PASSWORD en local.properties o variables de entorno. " +
+                "No subas la clave ni las contraseñas al repositorio."
+        }
+        check(servidorConfigurado) {
+            "Falta configurar el servidor: SUPABASE_URL (HTTPS) y SUPABASE_PUBLIC_KEY."
+        }
+        check(publica) {
+            "La aplicación debe usar una clave pública; nunca una clave secreta o service_role."
+        }
+        check(servidorConfirmado) {
+            "El responsable debe comprobar el servidor definitivo y establecer BACKEND_PRODUCCION_CONFIRMADO=true."
+        }
+    }
+}
+
+tasks.register("prepararPublicacion") {
+    group = "build"
+    description = "Valida la configuración y genera el AAB release firmado para entregar."
+    dependsOn(verificarPublicacion, "bundleRelease")
+}
+tasks.matching { it.name == "preReleaseBuild" || it.name == "bundleRelease" }.configureEach {
+    mustRunAfter(verificarPublicacion)
 }
 
 ksp {
@@ -81,16 +142,12 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation("androidx.compose.material:material-icons-core")
 
-    // Firebase BoM: administra versiones compatibles
     implementation(platform(libs.firebase.bom))
 
-    // Autenticación mediante correo, contraseña y JWT
     implementation(libs.firebase.auth)
 
-    // Consulta de perfiles y roles
     implementation(libs.firebase.firestore)
 
-    // Permite utilizar await() con Firebase
     implementation(libs.kotlinx.coroutines.play.services)
 
     implementation(libs.androidx.work.runtime)
