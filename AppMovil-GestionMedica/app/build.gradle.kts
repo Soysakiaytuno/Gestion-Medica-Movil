@@ -33,7 +33,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.appmedica"
+        applicationId = "bo.example.appmedica"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
