@@ -23,6 +23,13 @@ declare
     datos jsonb;
     motivo_guardado text;
 begin
+    perform public.api_medica('responder_cita', paciente,
+        '{"p_id":"__justif_vencida","p_estado":"RECHAZADA"}');
+    if (select estado from public.citas where id = '__justif_vencida') <> 'RECHAZADA'
+        or (select motivo_rechazo from public.citas where id = '__justif_vencida') is not null then
+        raise exception 'FALLO: vencimiento automático alteró motivo_rechazo o estado';
+    end if;
+
     -- Rechazo sin justificativo, vacío o solo espacios debe fallar con invalid_parameter_value.
     begin
         perform public.api_medica('responder_cita', paciente, '{"p_id":"__justif_rechazar","p_estado":"RECHAZADA"}');
@@ -71,13 +78,6 @@ begin
         raise exception 'FALLO: aceptar no dejó motivo_rechazo nulo';
     end if;
 
-    -- Cita vencida vence automáticamente sin exigir justificativo y mantiene motivo_rechazo nulo.
-    perform public.api_medica('responder_cita', paciente,
-        '{"p_id":"__justif_vencida","p_estado":"RECHAZADA"}');
-    if (select estado from public.citas where id = '__justif_vencida') <> 'RECHAZADA'
-        or (select motivo_rechazo from public.citas where id = '__justif_vencida') is not null then
-        raise exception 'FALLO: vencimiento automático alteró motivo_rechazo o estado';
-    end if;
 end; $$;
 reset role;
 

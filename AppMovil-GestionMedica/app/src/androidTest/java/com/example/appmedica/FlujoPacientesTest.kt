@@ -38,7 +38,7 @@ class FlujoPacientesTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         val api = ApiMedicaPrueba()
-        api.alGuardarPaciente = { peticion -> DatosMedicosDto(listOf(peticion.p_paciente), emptyList()) }
+        api.alGuardarPaciente = { peticion -> datosMedicosPrueba(listOf(peticion.p_paciente), emptyList()) }
         almacen = AlmacenMedico(db, { api }, { "token" })
         runBlocking { almacen.actualizar() }
         pacientes = PacienteRepository(almacen)

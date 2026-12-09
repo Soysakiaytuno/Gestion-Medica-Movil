@@ -7,6 +7,9 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.appmedica.data.local.*
 import com.example.appmedica.data.local.migrations.MIGRACION_2_3
+import com.example.appmedica.data.local.migrations.MIGRACION_3_4
+import com.example.appmedica.data.local.migrations.MIGRACION_4_5
+import com.example.appmedica.data.local.migrations.MIGRACION_5_6
 import com.example.appmedica.data.remote.*
 import com.example.appmedica.repository.*
 import kotlinx.coroutines.flow.first
@@ -45,7 +48,8 @@ class DiagnosticoPersistenciaTest {
                 "otro@example.com", "70000001", "[]", "2000-01-01"))
             db.execSQL("INSERT INTO citas VALUES('c','p','2026-12-24','10:00','Control','PENDIENTE')")
         } finally { anterior.close() }
-        val migrada = Room.databaseBuilder(context, AppDatabase::class.java, nombre).addMigrations(MIGRACION_2_3).build()
+        val migrada = Room.databaseBuilder(context, AppDatabase::class.java, nombre)
+            .addMigrations(MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6).build()
         try {
             val historial = HistorialRepository(migrada).observarPorPaciente("p").first()!!
             assertEquals("Ana", historial.paciente.nombre)
@@ -74,13 +78,13 @@ class DiagnosticoPersistenciaTest {
             val d1 = DiagnosticoDto("d1", p.id, "2026-01-01", "Anterior", "Texto", 2, "2026-01-01T00:00:00Z")
             val d2 = d1.copy(id = "d2", fecha = "2026-02-01", titulo = "Reciente")
             val ajeno = d1.copy(id = "ajeno", pacienteId = otro.id)
-            api.respuesta = DatosMedicosDto(listOf(p, otro), emptyList(), listOf(d1, ajeno, d2))
+            api.respuesta = datosMedicosPrueba(listOf(p, otro), emptyList(), listOf(d1, ajeno, d2))
             val almacen = AlmacenMedico(db, { api }, { "token" })
             almacen.actualizar()
             val repository = DiagnosticoRepository(almacen)
             assertEquals(listOf("d2", "d1"), repository.observarPorPaciente(p.id).first().map { it.id })
             assertEquals(listOf("ajeno"), repository.observarPorPaciente(otro.id).first().map { it.id })
-            api.respuesta = DatosMedicosDto(listOf(p.copy(nombre = "No debe quedar")), emptyList(),
+            api.respuesta = datosMedicosPrueba(listOf(p.copy(nombre = "No debe quedar")), emptyList(),
                 listOf(d1.copy(pacienteId = "no-existe")))
             try { almacen.actualizar(); fail("Debió rechazar un diagnóstico sin paciente") }
             catch (_: ErrorOperacion) { }
@@ -90,12 +94,13 @@ class DiagnosticoPersistenciaTest {
             val respuestaExistente = """{"pacientes":[{"id":"pac-1","nombre":"Paciente","apellido_paterno":"Demo",
                 "apellido_materno":"Prueba","ci":"12345678","email":"pac-1@example.com","celular":"70012345",
                 "fecha_nacimiento":"2000-02-29","diagnosticos":[{"id":"d1","fecha":"2026-01-01",
-                "titulo":"Desde el servidor existente","descripcion":"Consulta","version":2}]}],"citas":[]}"""
+                "titulo":"Desde el servidor existente","descripcion":"Consulta","version":2}]}],"citas":[],
+                "tipos_medicamento":[],"medicamentos":[],"recetas":[]}"""
             api.respuesta = SupabaseJson.gson.fromJson(respuestaExistente, DatosMedicosDto::class.java)
             almacen.actualizar()
             assertEquals("Desde el servidor existente", repository.observarPorPaciente(p.id).first().single().titulo)
             assertEquals(2, repository.observarPorPaciente(p.id).first().single().version)
-            api.respuesta = DatosMedicosDto(listOf(p), emptyList(), listOf(d2))
+            api.respuesta = datosMedicosPrueba(listOf(p), emptyList(), listOf(d2))
             almacen.actualizar()
             assertEquals(listOf("d2"), repository.observarPorPaciente(p.id).first().map { it.id })
             assertTrue(repository.observarPorPaciente(otro.id).first().isEmpty())

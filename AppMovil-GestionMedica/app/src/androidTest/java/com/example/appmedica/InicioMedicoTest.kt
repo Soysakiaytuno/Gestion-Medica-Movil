@@ -45,7 +45,7 @@ class InicioMedicoTest {
     @After fun cerrar() { db.close() }
 
     private fun inicio(sinPacientes: Boolean = false, compacto: Boolean = false, nombre: String = "Dra. Ruiz") {
-        api.respuesta = DatosMedicosDto(if (sinPacientes) emptyList() else listOf(paciente), emptyList())
+        api.respuesta = datosMedicosPrueba(if (sinPacientes) emptyList() else listOf(paciente), emptyList())
         runBlocking { almacen.actualizar() }
         val pacientes = PacienteRepository(almacen)
         val citas = CitaRepository(almacen)
@@ -97,7 +97,7 @@ class InicioMedicoTest {
         compose.onNodeWithText("Hora (HH:mm)").performTextReplacement("13:20")
         compose.onNodeWithText("Motivo de la cita").performTextReplacement("Control")
         val cita = CitaDto("turno", paciente.id, fecha, "13:20", "Control", EstadoCita.PENDIENTE)
-        api.respuesta = DatosMedicosDto(listOf(paciente), listOf(cita))
+        api.respuesta = datosMedicosPrueba(listOf(paciente), listOf(cita))
         compose.onNodeWithText("Guardar Cita").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Ver detalles").fetchSemanticsNodes().isNotEmpty() }
         val peticion = api.ultimaPeticion as GuardarCitaPeticion
@@ -145,7 +145,7 @@ class InicioMedicoTest {
         enInicio("Ana Ríos")
     }
 
-    @Test fun inicioVacioConservaAccesosAlPerfilCatalogoYRegistro() {
+    @Test fun inicioVacioConservaAccesosAlPerfilRecetaYRegistro() {
         inicio(sinPacientes = true)
         enInicio("Aún no hay pacientes registrados.")
         enInicio("Agendar cita")
@@ -153,7 +153,8 @@ class InicioMedicoTest {
         compose.onNodeWithText("Mi perfil").assertIsDisplayed()
         volver()
         compose.onNodeWithText("Recetar").performClick()
-        compose.onNodeWithText("Catálogo openFDA").assertIsDisplayed()
+        compose.onNodeWithText("Paso 1 de 3 · Paciente").assertIsDisplayed()
+        compose.onNodeWithText("Siguiente").assertIsNotEnabled()
         volver()
         compose.onNodeWithText("Agregar\npaciente").performClick()
         compose.onNodeWithText("Guardar Paciente").assertExists()
